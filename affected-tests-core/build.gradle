@@ -8,8 +8,8 @@ dependencies {
     // shades them into the published JAR anyway.
     implementation 'org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r'
     implementation 'com.github.javaparser:javaparser-core:3.28.2'
-    implementation 'org.slf4j:slf4j-api:2.0.18'
-    testImplementation 'org.slf4j:slf4j-simple:2.0.18'
+    implementation 'org.slf4j:slf4j-api:2.0.20'
+    testImplementation 'org.slf4j:slf4j-simple:2.0.20'
 
     // Phase 2 (issue #76, PR #3) — Kotlin AST support via the
     // shading-friendly embeddable flavour of the Kotlin compiler. The
