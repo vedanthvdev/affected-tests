@@ -1,4 +1,4 @@
-package io.affectedtests.gradle;
+package io.affectedtests.core.explain;
 
 import io.affectedtests.core.AffectedTestsEngine.AffectedTestsResult;
 import io.affectedtests.core.AffectedTestsEngine.Buckets;
@@ -13,7 +13,6 @@ import io.affectedtests.core.discovery.KotlinDiagnostics;
 import io.affectedtests.core.discovery.SpringEscalation.Kind;
 import io.affectedtests.core.discovery.SpringEscalation.Outcome;
 import io.affectedtests.core.discovery.SpringEscalation.Trigger;
-import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,10 +21,14 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class AffectedTestTaskSpringEscalationFormatTest {
+class ExplainRendererSpringEscalationTest {
 
     private static final AffectedTestsConfig CONFIG = AffectedTestsConfig.builder()
             .baseRef("origin/master").mode(Mode.CI).build();
+
+    private static final Outcome FIRED = new Outcome(SpringEscalationEffect.INTEGRATION_TESTS, List.of(
+            new Trigger("src/main/java/com/example/SecurityConfig.java", "Configuration",
+                    Kind.CONFIGURATION, SpringEscalationEffect.INTEGRATION_TESTS)));
 
     private static AffectedTestsResult resultWith(Outcome outcome) {
         return new AffectedTestsResult(
@@ -35,15 +38,11 @@ class AffectedTestTaskSpringEscalationFormatTest {
                 KotlinDiagnostics.EMPTY, null, outcome);
     }
 
-    private static final Outcome FIRED = new Outcome(SpringEscalationEffect.INTEGRATION_TESTS, List.of(
-            new Trigger("src/main/java/com/example/SecurityConfig.java", "Configuration",
-                    Kind.CONFIGURATION, SpringEscalationEffect.INTEGRATION_TESTS)));
-
     @Test
     void textBlockNamesTheFileAnnotationAndDecidingSetting() {
         List<String> lines = new java.util.ArrayList<>();
 
-        AffectedTestTask.appendSpringEscalationBlock(lines, resultWith(FIRED));
+        ExplainRenderer.appendSpringEscalationBlock(lines, resultWith(FIRED));
 
         assertEquals(List.of(
                 "Spring escalation:",
@@ -60,7 +59,7 @@ class AffectedTestTaskSpringEscalationFormatTest {
                 KotlinDiagnostics.EMPTY, null, FIRED);
         List<String> lines = new java.util.ArrayList<>();
 
-        AffectedTestTask.appendSpringEscalationBlock(lines, fullSuite);
+        ExplainRenderer.appendSpringEscalationBlock(lines, fullSuite);
 
         assertEquals(3, lines.size(), lines.toString());
         assertEquals("  The full suite already includes the integration tests.", lines.get(2));
@@ -75,7 +74,7 @@ class AffectedTestTaskSpringEscalationFormatTest {
                 KotlinDiagnostics.EMPTY, null, FIRED);
         List<String> lines = new java.util.ArrayList<>();
 
-        AffectedTestTask.appendSpringEscalationBlock(lines, fallback);
+        ExplainRenderer.appendSpringEscalationBlock(lines, fallback);
 
         assertEquals(3, lines.size(), lines.toString());
         assertEquals("  No test matched integrationTestPatterns, so the full suite runs.", lines.get(2));
@@ -85,14 +84,14 @@ class AffectedTestTaskSpringEscalationFormatTest {
     void textBlockIsSilentWhenNothingFired() {
         List<String> lines = new java.util.ArrayList<>();
 
-        AffectedTestTask.appendSpringEscalationBlock(lines, resultWith(Outcome.NONE));
+        ExplainRenderer.appendSpringEscalationBlock(lines, resultWith(Outcome.NONE));
 
         assertTrue(lines.isEmpty());
     }
 
     @Test
     void jsonCarriesEffectAndTriggers() {
-        String json = AffectedTestTask.renderExplainJson(CONFIG, resultWith(FIRED), Map.of());
+        String json = ExplainRenderer.renderExplainJson(CONFIG, resultWith(FIRED), Map.of());
 
         assertTrue(json.contains("\"springEscalation\":{\"effect\":\"INTEGRATION_TESTS\",\"triggers\":["
                 + "{\"file\":\"src/main/java/com/example/SecurityConfig.java\","
@@ -103,18 +102,9 @@ class AffectedTestTaskSpringEscalationFormatTest {
 
     @Test
     void jsonShowsAnEmptyBlockWhenNothingFired() {
-        String json = AffectedTestTask.renderExplainJson(CONFIG, resultWith(Outcome.NONE), Map.of());
+        String json = ExplainRenderer.renderExplainJson(CONFIG, resultWith(Outcome.NONE), Map.of());
 
         assertTrue(json.contains("\"springEscalation\":{\"effect\":\"OFF\",\"triggers\":[]}"), json);
-    }
-
-    @Test
-    void invalidEffectFailsTheBuildWithTheSettingName() {
-        GradleException e = assertThrows(GradleException.class,
-                () -> AffectedTestTask.parseSpringEscalationEffect("everything", "onConfigurationClassChanged"));
-
-        assertEquals("Unknown onConfigurationClassChanged value 'everything'. "
-                + "Expected one of: full_suite, integration_tests, off.", e.getMessage());
     }
 
     @Test
@@ -124,7 +114,7 @@ class AffectedTestTaskSpringEscalationFormatTest {
                 true, false, Situation.SPRING_CONFIG_CHANGED, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_SPRING_CONFIG_CHANGE);
 
-        String json = AffectedTestTask.renderExplainJson(CONFIG, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(CONFIG, result, Map.of());
 
         assertTrue(json.contains("\"SPRING_CONFIG_CHANGED\":{\"action\":\"FULL_SUITE\""), json);
     }

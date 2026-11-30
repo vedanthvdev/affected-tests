@@ -1,4 +1,4 @@
-package io.affectedtests.gradle;
+package io.affectedtests.core.explain;
 
 import io.affectedtests.core.AffectedTestsEngine.AffectedTestsResult;
 import io.affectedtests.core.AffectedTestsEngine.Buckets;
@@ -7,7 +7,6 @@ import io.affectedtests.core.config.Action;
 import io.affectedtests.core.config.AffectedTestsConfig;
 import io.affectedtests.core.config.Mode;
 import io.affectedtests.core.config.Situation;
-import org.gradle.api.GradleException;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -17,12 +16,11 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pins the JSON shape of {@code affectedTest --explain --explain-format=json}.
- * Mirrors {@link AffectedTestTaskExplainFormatTest} for the text trace —
+ * Mirrors {@link ExplainRendererExplainFormatTest} for the text trace —
  * the renderer is a pure function over {@link AffectedTestsConfig} and
  * {@link AffectedTestsResult}, so every test calls it directly without
  * spinning up a Gradle test runtime.
@@ -33,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Gson dependency). Substring assertions match the same convention
  * the text-format tests use and stay legible at a glance.
  */
-class AffectedTestTaskExplainJsonFormatTest {
+class ExplainRendererJsonTest {
 
     @Test
     void emitsSchemaVersionAndBaseRefAndModeBlock() {
@@ -55,7 +53,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         assertTrue(json.contains("\"version\":4"),
                 "Schema version must be present and pinned at v4 — "
@@ -97,7 +95,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         assertTrue(json.contains("\"buckets\":{\"ignored\":1,\"outOfScope\":0,"
                         + "\"production\":1,\"test\":0,\"unmapped\":2}"),
@@ -137,7 +135,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         assertTrue(json.contains("\"situation\":\"UNMAPPED_FILE\""),
                 "Situation must be a top-level field. Got: " + json);
@@ -173,7 +171,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         assertTrue(json.contains("\"modules\":[]"),
                 "Modules must be an empty array on non-SELECTED runs, "
@@ -199,7 +197,7 @@ class AffectedTestTaskExplainJsonFormatTest {
         moduleGroups.put(":application:test",
                 List.of("com.example.FooTest", "com.example.BarTest"));
 
-        String json = AffectedTestTask.renderExplainJson(config, result, moduleGroups);
+        String json = ExplainRenderer.renderExplainJson(config, result, moduleGroups);
 
         assertTrue(json.contains("\"modules\":[{\"task\":\":application:test\","),
                 "Modules entry must carry the colon-prefixed Gradle "
@@ -233,7 +231,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         for (Situation s : Situation.values()) {
             assertTrue(json.contains("\"" + s.name() + "\":{\"action\":\""),
@@ -241,35 +239,6 @@ class AffectedTestTaskExplainJsonFormatTest {
                             + "Situation enum value (missing: " + s + "). "
                             + "Got: " + json);
         }
-    }
-
-    @Test
-    void resolveExplainFormatDefaultsToTextWhenUnset() {
-        assertEquals("text", AffectedTestTask.resolveExplainFormat(null));
-        assertEquals("text", AffectedTestTask.resolveExplainFormat(""));
-        assertEquals("text", AffectedTestTask.resolveExplainFormat("  "));
-    }
-
-    @Test
-    void resolveExplainFormatNormalisesCaseAndAccepts() {
-        assertEquals("text", AffectedTestTask.resolveExplainFormat("TEXT"));
-        assertEquals("json", AffectedTestTask.resolveExplainFormat("Json"));
-        assertEquals("json", AffectedTestTask.resolveExplainFormat("  json  "));
-    }
-
-    @Test
-    void resolveExplainFormatRejectsUnknownValuesLoudly() {
-        // Silently falling back to text would let a typo's
-        // dashboard pipeline silently never receive JSON. Surface
-        // the typo as a build failure so the operator sees it
-        // immediately.
-        GradleException ex = assertThrows(GradleException.class,
-                () -> AffectedTestTask.resolveExplainFormat("yaml"));
-        assertTrue(ex.getMessage().contains("Unsupported --explain-format"),
-                "Error must name the offending option. Got: " + ex.getMessage());
-        assertTrue(ex.getMessage().contains("'text'") && ex.getMessage().contains("'json'"),
-                "Error must list the supported values so the operator "
-                        + "doesn't have to read the source. Got: " + ex.getMessage());
     }
 
     @Test
@@ -298,7 +267,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Map.of(),
                 profile);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         assertTrue(json.contains("\"discovery\":{\"parallelEnabled\":true,\"concurrencyLevel\":4"),
                 "Discovery block must carry parallelEnabled (boolean) and "
@@ -330,7 +299,7 @@ class AffectedTestTaskExplainJsonFormatTest {
                 Situation.EMPTY_DIFF, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String json = AffectedTestTask.renderExplainJson(config, result, Map.of());
+        String json = ExplainRenderer.renderExplainJson(config, result, Map.of());
 
         assertTrue(json.contains("\"discovery\":{\"parallelEnabled\":false,\"concurrencyLevel\":0"),
                 "Empty-profile JSON must still carry the discovery block "
@@ -348,21 +317,21 @@ class AffectedTestTaskExplainJsonFormatTest {
         // terminate the JSON line and let an attacker forge a fake
         // trace into a dashboard pipeline. Pin every escape
         // explicitly.
-        assertEquals("\\\"", AffectedTestTask.jsonEscape("\""));
-        assertEquals("\\\\", AffectedTestTask.jsonEscape("\\"));
-        assertEquals("\\n", AffectedTestTask.jsonEscape("\n"));
-        assertEquals("\\r", AffectedTestTask.jsonEscape("\r"));
-        assertEquals("\\t", AffectedTestTask.jsonEscape("\t"));
-        assertEquals("\\b", AffectedTestTask.jsonEscape("\b"));
-        assertEquals("\\f", AffectedTestTask.jsonEscape("\f"));
+        assertEquals("\\\"", ExplainRenderer.jsonEscape("\""));
+        assertEquals("\\\\", ExplainRenderer.jsonEscape("\\"));
+        assertEquals("\\n", ExplainRenderer.jsonEscape("\n"));
+        assertEquals("\\r", ExplainRenderer.jsonEscape("\r"));
+        assertEquals("\\t", ExplainRenderer.jsonEscape("\t"));
+        assertEquals("\\b", ExplainRenderer.jsonEscape("\b"));
+        assertEquals("\\f", ExplainRenderer.jsonEscape("\f"));
         // Below 0x20 control character: NUL.
-        assertEquals("\\u0000", AffectedTestTask.jsonEscape("\u0000"));
+        assertEquals("\\u0000", ExplainRenderer.jsonEscape("\u0000"));
         // Forward slash is NOT required to be escaped by RFC 8259
         // and we don't, on purpose — it'd be churn for parsers
         // that strict-equality-compare unescaped strings.
-        assertEquals("a/b", AffectedTestTask.jsonEscape("a/b"));
+        assertEquals("a/b", ExplainRenderer.jsonEscape("a/b"));
         // Round-trip a typical FQN: should pass through unchanged.
         assertEquals("com.example.FooTest",
-                AffectedTestTask.jsonEscape("com.example.FooTest"));
+                ExplainRenderer.jsonEscape("com.example.FooTest"));
     }
 }

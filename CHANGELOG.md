@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed — engine and explain output are usable outside Gradle (issue #163)
+
+`AffectedTestsEngine` gains `run(Set<String> changedFiles)`, which runs the
+same pipeline as `run()` for a caller-supplied list of changed files and
+needs no git repository. The `--explain` text and JSON renderers moved from
+`AffectedTestTask` into `affected-tests-core` as `ExplainRenderer`, so any
+embedder prints output identical to the Gradle task. Plugin behaviour and
+`--explain` output are unchanged.
+
 ### Added — Spring configuration changes widen the selection (issue #133)
 
 Spring wires beans at runtime, so an integration test that loads the

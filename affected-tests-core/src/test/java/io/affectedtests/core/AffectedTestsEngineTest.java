@@ -32,6 +32,42 @@ class AffectedTestsEngineTest {
     }
 
     @Test
+    void suppliedChangedFilesNeedNoGitRepository() throws Exception {
+        Path prodDir = tempDir.resolve("src/main/java/com/example");
+        Files.createDirectories(prodDir);
+        Files.writeString(prodDir.resolve("FooService.java"),
+                "package com.example;\npublic class FooService {}");
+        Path testDir = tempDir.resolve("src/test/java/com/example");
+        Files.createDirectories(testDir);
+        Files.writeString(testDir.resolve("FooServiceTest.java"),
+                "package com.example;\npublic class FooServiceTest {}");
+        Files.writeString(testDir.resolve("BarTest.java"),
+                "package com.example;\npublic class BarTest {}");
+
+        AffectedTestsConfig config = AffectedTestsConfig.builder()
+                .strategies(Set.of("naming"))
+                .transitiveDepth(0)
+                .build();
+
+        AffectedTestsEngine.AffectedTestsResult result = new AffectedTestsEngine(config, tempDir)
+                .run(Set.of("src/main/java/com/example/FooService.java"));
+
+        assertEquals(Set.of("com.example.FooServiceTest"), result.testClassFqns());
+        assertFalse(result.runAll());
+        assertEquals(Set.of("src/main/java/com/example/FooService.java"), result.changedFiles());
+    }
+
+    @Test
+    void suppliedEmptyChangedFilesIsAnEmptyDiff() throws Exception {
+        AffectedTestsConfig config = AffectedTestsConfig.builder().mode(Mode.LOCAL).build();
+
+        AffectedTestsEngine.AffectedTestsResult result =
+                new AffectedTestsEngine(config, tempDir).run(Set.of());
+
+        assertEquals(Situation.EMPTY_DIFF, result.situation());
+    }
+
+    @Test
     void discoversTestByNamingFromCommittedChange() throws Exception {
         try (Git git = initRepoWithInitialCommit()) {
             String base = git.log().call().iterator().next().getName();

@@ -1,5 +1,6 @@
 package io.affectedtests.gradle;
 
+import io.affectedtests.core.explain.ExplainRenderer;
 import io.affectedtests.core.AffectedTestsEngine.AffectedTestsResult;
 import io.affectedtests.core.AffectedTestsEngine.Buckets;
 import io.affectedtests.core.AffectedTestsEngine.EscalationReason;
@@ -408,7 +409,7 @@ class AffectedTestTaskLogFormatTest {
             if (reason == EscalationReason.NONE) {
                 continue;
             }
-            String phrase = AffectedTestTask.describeEscalation(reason);
+            String phrase = ExplainRenderer.describeEscalation(reason);
             assertTrue(phrase != null && !phrase.isBlank(),
                     "describeEscalation must return a non-empty phrase for " + reason
                             + " — every escalation trigger must have CI-visible wording");
@@ -421,13 +422,13 @@ class AffectedTestTaskLogFormatTest {
         // prevents a silent "runAll" placeholder ever reaching CI if a
         // future return path forgets to set a reason.
         assertThrows(IllegalStateException.class,
-                () -> AffectedTestTask.describeEscalation(EscalationReason.NONE),
+                () -> ExplainRenderer.describeEscalation(EscalationReason.NONE),
                 "describeEscalation(NONE) must throw so the engine contract is enforced at compile + runtime");
     }
 
     @Test
     void describeEscalationRejectsNull() {
         assertThrows(NullPointerException.class,
-                () -> AffectedTestTask.describeEscalation(null));
+                () -> ExplainRenderer.describeEscalation(null));
     }
 }
