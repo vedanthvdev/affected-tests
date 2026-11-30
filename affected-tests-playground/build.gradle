@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation project(':affected-tests-core')
+}
+
+tasks.register('playgroundBundle', Copy) {
+    group = 'build'
+    description = 'Copies the jars the in-browser playground loads into website/public/engine.'
+    into rootProject.layout.projectDirectory.dir('website/public/engine')
+    from(tasks.named('jar')) { rename { 'playground.jar' } }
+    from(project(':affected-tests-core').tasks.named('jar')) { rename { 'core.jar' } }
+    from({ configurations.runtimeClasspath.filter { it.name.startsWith('javaparser-core') } }) {
+        rename { 'javaparser.jar' }
+    }
+    from({ configurations.runtimeClasspath.filter { it.name.startsWith('slf4j-api') } }) {
+        rename { 'slf4j-api.jar' }
+    }
+}

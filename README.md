@@ -684,6 +684,8 @@ Affected Tests: FULL_SUITE (UNMAPPED_FILE) — 1 changed file(s); running full s
 affected-tests/
 ├── affected-tests-core/          # Git integration, change detection, test discovery
 ├── affected-tests-gradle/        # Gradle plugin (io.github.vedanthvdev.affectedtests)
+├── affected-tests-playground/    # Java entry point the website calls (not published)
+├── website/                      # Playground site: the real engine running in the browser
 ├── docs/
 │   ├── DESIGN-v2.md              # v2 design document (situation/action/mode model)
 │   ├── architecture.mmd          # Mermaid source for the architecture diagram
@@ -692,6 +694,18 @@ affected-tests/
 ├── settings.gradle
 └── README.md
 ```
+
+## Playground
+
+The `website/` folder holds a playground that runs the plugin's real discovery engine in the browser, against a fake Spring project of 200+ test classes. Pick changed files, adjust any setting, and the same `--explain` output the Gradle task prints comes back. It is built with Vite and React, and the Java engine runs through [CheerpJ](https://cheerpj.com).
+
+```bash
+cd website
+npm ci
+npm run dev
+```
+
+`npm run dev` and `npm run build` first run `./gradlew :affected-tests-playground:playgroundBundle`, which copies the engine jars into `website/public/engine/`. The `Playground` workflow tests, builds and smoke-tests the site on every change and deploys it to GitHub Pages from `master`.
 
 ## Requirements
 

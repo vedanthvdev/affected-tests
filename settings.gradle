@@ -2,3 +2,4 @@ rootProject.name = 'affected-tests'
 
 include 'affected-tests-core'
 include 'affected-tests-gradle'
+include 'affected-tests-playground'
