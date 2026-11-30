@@ -6,6 +6,26 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Spring configuration changes widen the selection (issue #133)
+
+Spring wires beans at runtime, so an integration test that loads the
+application context never imports the `@Configuration` class whose
+`@Bean` it consumes, and no source-level strategy selected it. A changed
+production file that declares a class annotated `@SpringBootApplication`
+now runs the full suite by default, and so does one annotated
+`@Configuration`, `@SpringBootConfiguration` or `@ConfigurationProperties`.
+`onApplicationClassChanged` and `onConfigurationClassChanged` accept
+`full_suite`, `integration_tests` or `off`; `integration_tests` adds every
+integration test (`**/*IT`, `**/*ITTest`, `**/*IntegrationTest`) and falls
+back to a full suite when none match. `applicationAnnotations`,
+`configurationAnnotations` and `integrationTestPatterns` redefine what
+counts as a trigger. The defaults are identical in every mode and run the
+most, so projects with `@Configuration` or `@ConfigurationProperties`
+classes will run more tests after upgrading; set the settings to `off` to
+restore the old selection. Adds the
+`SPRING_CONFIG_CHANGED` situation and a `springEscalation` block to the
+`--explain` text and JSON output (schema version 3 to 4).
+
 ### Fixed — DSL edits between runs now invalidate the warm index cache (issue #101)
 
 `ProjectIndexCache.configHash` only covered the scan-dir lists and the

@@ -9,6 +9,7 @@ import io.affectedtests.core.config.ActionSource;
 import io.affectedtests.core.config.AffectedTestsConfig;
 import io.affectedtests.core.config.Mode;
 import io.affectedtests.core.config.Situation;
+import io.affectedtests.core.config.SpringEscalationEffect;
 import io.affectedtests.core.discovery.DiscoveryProfile;
 import io.affectedtests.core.util.LogSanitizer;
 import org.gradle.api.DefaultTask;
@@ -236,6 +237,57 @@ public abstract class AffectedTestTask extends DefaultTask {
     @Input
     @org.gradle.api.tasks.Optional
     public abstract ListProperty<String> getHeaderEdgesIgnore();
+
+    /**
+     * Issue&nbsp;#133 — effect of a Spring application class change.
+     * Optional; the core default ({@code full_suite}) applies when unset.
+     *
+     * @return the onApplicationClassChanged property
+     */
+    @Input
+    @org.gradle.api.tasks.Optional
+    public abstract Property<String> getOnApplicationClassChanged();
+
+    /**
+     * Issue&nbsp;#133 — effect of a Spring configuration class change.
+     * Optional; the core default ({@code full_suite}) applies
+     * when unset.
+     *
+     * @return the onConfigurationClassChanged property
+     */
+    @Input
+    @org.gradle.api.tasks.Optional
+    public abstract Property<String> getOnConfigurationClassChanged();
+
+    /**
+     * Issue&nbsp;#133 — annotations marking a Spring application class.
+     * Optional; an empty list keeps the core default.
+     *
+     * @return the applicationAnnotations list property
+     */
+    @Input
+    @org.gradle.api.tasks.Optional
+    public abstract ListProperty<String> getApplicationAnnotations();
+
+    /**
+     * Issue&nbsp;#133 — annotations marking a Spring configuration class.
+     * Optional; an empty list keeps the core default.
+     *
+     * @return the configurationAnnotations list property
+     */
+    @Input
+    @org.gradle.api.tasks.Optional
+    public abstract ListProperty<String> getConfigurationAnnotations();
+
+    /**
+     * Issue&nbsp;#133 — globs over test FQNs that identify integration
+     * tests. Optional; an empty list keeps the core default.
+     *
+     * @return the integrationTestPatterns list property
+     */
+    @Input
+    @org.gradle.api.tasks.Optional
+    public abstract ListProperty<String> getIntegrationTestPatterns();
 
     /**
      * Suffixes used by the naming strategy to find test classes.
@@ -618,6 +670,24 @@ public abstract class AffectedTestTask extends DefaultTask {
             builder.headerEdgesIgnore(getHeaderEdgesIgnore().get());
         }
 
+        if (getOnApplicationClassChanged().isPresent()) {
+            builder.onApplicationClassChanged(parseSpringEscalationEffect(
+                    getOnApplicationClassChanged().get(), "onApplicationClassChanged"));
+        }
+        if (getOnConfigurationClassChanged().isPresent()) {
+            builder.onConfigurationClassChanged(parseSpringEscalationEffect(
+                    getOnConfigurationClassChanged().get(), "onConfigurationClassChanged"));
+        }
+        if (getApplicationAnnotations().isPresent() && !getApplicationAnnotations().get().isEmpty()) {
+            builder.applicationAnnotations(getApplicationAnnotations().get());
+        }
+        if (getConfigurationAnnotations().isPresent() && !getConfigurationAnnotations().get().isEmpty()) {
+            builder.configurationAnnotations(getConfigurationAnnotations().get());
+        }
+        if (getIntegrationTestPatterns().isPresent() && !getIntegrationTestPatterns().get().isEmpty()) {
+            builder.integrationTestPatterns(getIntegrationTestPatterns().get());
+        }
+
         if (getIgnorePaths().isPresent() && !getIgnorePaths().get().isEmpty()) {
             builder.ignorePaths(getIgnorePaths().get());
         }
@@ -686,6 +756,14 @@ public abstract class AffectedTestTask extends DefaultTask {
                     + "the AUTO default, which picks CI on recognised runners — "
                     + "CI=true, GITHUB_ACTIONS, GITLAB_CI, JENKINS_HOME, CIRCLECI, "
                     + "TRAVIS, BUILDKITE, TF_BUILD).", e);
+        }
+    }
+
+    static SpringEscalationEffect parseSpringEscalationEffect(String raw, String property) {
+        try {
+            return SpringEscalationEffect.parse(raw, property);
+        } catch (IllegalArgumentException e) {
+            throw new GradleException(e.getMessage(), e);
         }
     }
 
@@ -1421,6 +1499,8 @@ public abstract class AffectedTestTask extends DefaultTask {
                     "onAllFilesOutOfScope=FULL_SUITE — every changed file sat under out-of-scope dirs";
             case RUN_ALL_ON_DISCOVERY_INCOMPLETE ->
                     "onDiscoveryIncomplete=FULL_SUITE — discovery observed unparseable Java files, selection may be incomplete";
+            case RUN_ALL_ON_SPRING_CONFIG_CHANGE ->
+                    "Spring application / configuration class changed — see the Spring escalation block";
             case NONE -> throw new IllegalStateException(
                     "describeEscalation must not be called for EscalationReason.NONE; "
                             + "the engine should only produce NONE on non-runAll results");
@@ -1608,6 +1688,8 @@ public abstract class AffectedTestTask extends DefaultTask {
         // even on no-op paths, so the conditional here is the only
         // "should we print this block?" gate the renderer needs.
         appendHeaderEdgesBlock(lines, result);
+
+        appendSpringEscalationBlock(lines, result);
 
         // Per-module dispatch preview — populated only for
         // SELECTED runs so the "what tasks will Gradle actually
@@ -2318,6 +2400,30 @@ public abstract class AffectedTestTask extends DefaultTask {
      * all) — keeps the trace compact on the common case where the
      * strategy adds nothing new.
      */
+    /**
+     * Issue&nbsp;#133 — renders the Spring application / configuration
+     * triggers found in the diff and the setting that decided each one.
+     * Silent when nothing fired.
+     */
+    static void appendSpringEscalationBlock(List<String> lines, AffectedTestsResult result) {
+        var escalation = result.springEscalation();
+        if (escalation.triggers().isEmpty()) {
+            return;
+        }
+        lines.add("Spring escalation:");
+        for (var trigger : escalation.triggers()) {
+            lines.add("  " + LogSanitizer.sanitize(trigger.file()) + " — @"
+                    + LogSanitizer.sanitize(trigger.annotation())
+                    + " → " + trigger.kind().settingName() + " = "
+                    + trigger.effect().name().toLowerCase(Locale.ROOT));
+        }
+        if (escalation.effect() == SpringEscalationEffect.INTEGRATION_TESTS && result.runAll()) {
+            lines.add(result.situation() == Situation.SPRING_CONFIG_CHANGED
+                    ? "  No test matched integrationTestPatterns, so the full suite runs."
+                    : "  The full suite already includes the integration tests.");
+        }
+    }
+
     static void appendHeaderEdgesBlock(List<String> lines, AffectedTestsResult result) {
         io.affectedtests.core.discovery.HeaderEdgesStrategy.AugmentationResult he =
                 result.headerEdgesAugmentation();
@@ -2395,6 +2501,25 @@ public abstract class AffectedTestTask extends DefaultTask {
      * resolved it but suppressed it" from "we couldn't resolve it
      * at all".
      */
+    private static void appendSpringEscalationJson(StringBuilder json, AffectedTestsResult result) {
+        var escalation = result.springEscalation();
+        json.append("\"springEscalation\":{");
+        appendJsonField(json, "effect", escalation.effect().name()); json.append(',');
+        json.append("\"triggers\":[");
+        boolean first = true;
+        for (var trigger : escalation.triggers()) {
+            if (!first) json.append(',');
+            first = false;
+            json.append('{');
+            appendJsonField(json, "file", LogSanitizer.sanitize(trigger.file())); json.append(',');
+            appendJsonField(json, "annotation", LogSanitizer.sanitize(trigger.annotation())); json.append(',');
+            appendJsonField(json, "setting", trigger.kind().settingName()); json.append(',');
+            appendJsonField(json, "effect", trigger.effect().name());
+            json.append('}');
+        }
+        json.append("]},");
+    }
+
     private static void appendHeaderEdgesJson(StringBuilder json, AffectedTestsResult result) {
         io.affectedtests.core.discovery.HeaderEdgesStrategy.AugmentationResult he =
                 result.headerEdgesAugmentation();
@@ -2485,6 +2610,7 @@ public abstract class AffectedTestTask extends DefaultTask {
                 Situation.ALL_FILES_IGNORED,
                 Situation.ALL_FILES_OUT_OF_SCOPE,
                 Situation.UNMAPPED_FILE,
+                Situation.SPRING_CONFIG_CHANGED,
                 Situation.DISCOVERY_INCOMPLETE,
                 Situation.DISCOVERY_EMPTY,
                 Situation.DISCOVERY_SUCCESS
@@ -2590,6 +2716,9 @@ public abstract class AffectedTestTask extends DefaultTask {
             case DISCOVERY_INCOMPLETE -> action == Action.SELECTED
                     ? "onDiscoveryIncomplete=SELECTED — no affected tests matched the parsed files"
                     : "onDiscoveryIncomplete=SKIPPED — discovery observed unparseable files";
+            case SPRING_CONFIG_CHANGED -> throw new IllegalStateException(
+                    "describeSkipReason must not be called for SPRING_CONFIG_CHANGED; "
+                            + "the engine only produces it with a FULL_SUITE action");
             case DISCOVERY_SUCCESS -> throw new IllegalStateException(
                     "describeSkipReason must not be called for DISCOVERY_SUCCESS; "
                             + "the engine only produces that situation on a non-empty "
@@ -2608,10 +2737,13 @@ public abstract class AffectedTestTask extends DefaultTask {
      * and contribution counts). Bumped to 3 in issue #132 to add the
      * additive {@code headerEdges} block (augmented-set total,
      * suppressed-list, and per-edge entries with source / target /
-     * category / status). All v1 / v2 fields remain present so
-     * existing consumers keep working without changes.
+     * category / status). Bumped to 4 in issue #133 to add the
+     * additive {@code springEscalation} block (strongest effect and
+     * per-trigger file / annotation / setting / effect). All v1 / v2 /
+     * v3 fields remain present so existing consumers keep working
+     * without changes.
      */
-    static final int EXPLAIN_JSON_SCHEMA_VERSION = 3;
+    static final int EXPLAIN_JSON_SCHEMA_VERSION = 4;
 
     /**
      * Resolves and validates the {@code --explain-format} argument.
@@ -2786,6 +2918,8 @@ public abstract class AffectedTestTask extends DefaultTask {
         // text and JSON renderers can't drift apart on the field
         // names.
         appendHeaderEdgesJson(json, result);
+
+        appendSpringEscalationJson(json, result);
 
         // The action matrix is cheap to serialise (5 entries) and
         // invaluable for "why did my explicit setting not win"

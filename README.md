@@ -57,6 +57,7 @@ Action matrix (situation → action [source]):
   ALL_FILES_IGNORED        SKIPPED    [mode default]
   ALL_FILES_OUT_OF_SCOPE   SKIPPED    [mode default]
   UNMAPPED_FILE            FULL_SUITE [mode default]
+  SPRING_CONFIG_CHANGED    FULL_SUITE [mode default]
   DISCOVERY_INCOMPLETE     SELECTED   [mode default]
   DISCOVERY_EMPTY          SKIPPED    [mode default]
   DISCOVERY_SUCCESS        SELECTED   [explicit onXxx setting]
@@ -120,6 +121,7 @@ Schema (carried in the `version` field; new fields are added additively, the ver
     "ALL_FILES_IGNORED":       {"action": "SKIPPED",    "source": "MODE_DEFAULT"},
     "ALL_FILES_OUT_OF_SCOPE":  {"action": "SKIPPED",    "source": "MODE_DEFAULT"},
     "UNMAPPED_FILE":           {"action": "FULL_SUITE", "source": "MODE_DEFAULT"},
+    "SPRING_CONFIG_CHANGED":   {"action": "FULL_SUITE", "source": "MODE_DEFAULT"},
     "DISCOVERY_INCOMPLETE":    {"action": "SELECTED",   "source": "MODE_DEFAULT"},
     "DISCOVERY_EMPTY":         {"action": "SKIPPED",    "source": "MODE_DEFAULT"},
     "DISCOVERY_SUCCESS":       {"action": "SELECTED",   "source": "EXPLICIT"}
@@ -221,6 +223,7 @@ The preview caps at five FQNs per module; `--info` still surfaces the full per-F
 | `ALL_FILES_IGNORED` | Every file in the diff matched `ignorePaths` (e.g. a docs-only MR). |
 | `ALL_FILES_OUT_OF_SCOPE` | Every file sat under `outOfScopeTestDirs` or `outOfScopeSourceDirs` (e.g. a Cucumber/api-test-only MR). |
 | `UNMAPPED_FILE` | The diff contains at least one file the plugin cannot resolve to a Java class under `sourceDirs`/`testDirs` (e.g. `application.yml`, `build.gradle`, a Liquibase changelog). |
+| `SPRING_CONFIG_CHANGED` | A changed class carries a Spring application or configuration annotation and `onApplicationClassChanged` / `onConfigurationClassChanged` resolved to a full suite (see [Spring escalation](#spring-escalation-issue-133)). |
 | `DISCOVERY_EMPTY` | Mapping succeeded but the discovery strategies returned zero tests. |
 | `DISCOVERY_SUCCESS` | Mapping + discovery produced a non-empty test set. |
 
@@ -388,6 +391,27 @@ affectedTests {
     // only want to ADD a glob.
     headerEdgesIgnore = ["com.adopter.framework.**"]
 
+    // ---------------- Spring escalation (issue #133) ----------------
+
+    // Spring wires beans at runtime, so a @SpringBootTest never imports
+    // the @Configuration class whose @Bean it uses and source-level
+    // discovery misses it. These two settings decide what a changed
+    // application / configuration class adds to the selection:
+    // "full_suite", "integration_tests" (adds every test matching
+    // integrationTestPatterns) or "off". The defaults run the most.
+    onApplicationClassChanged   = "full_suite"
+    onConfigurationClassChanged = "full_suite"
+
+    // What counts as an application / configuration class (matched by
+    // simple name, so "org.springframework.context.annotation.Configuration"
+    // and "Configuration" are equivalent) and as an integration test
+    // (globs over the test FQN with dots read as "/"). An empty list
+    // keeps the default shown here; set the matching onXxx to "off" to
+    // disable a trigger.
+    applicationAnnotations   = ["SpringBootApplication"]
+    configurationAnnotations = ["Configuration", "SpringBootConfiguration", "ConfigurationProperties"]
+    integrationTestPatterns  = ["**/*IT", "**/*ITTest", "**/*IntegrationTest"]
+
     // Transitive dependency depth — used when the "transitive" strategy is enabled.
     // Raised from 2 → 4 in v2 because typical Spring controller→service→repo
     // chains are 2–3 deep; 4 gives a margin without producing runaway sets.
@@ -480,6 +504,19 @@ Directories like `.git`, `build`, `.gradle`, and `node_modules` are automaticall
 
 Every `affectedTest` run caches its index — directory structure, file lists, FQN→path map, and the per-file AST data the strategies actually consume — into `build/affected-tests/index/v1/snapshot.tsv`, so a subsequent run on the same tree skips the scan and AST work and only re-parses files whose `(mtime, size)` fingerprint changed. Disable with `-Daffected-tests.indexCache.enabled=false` or `rm -rf build/affected-tests/index` to force a rebuild.
 
+### Spring escalation (issue #133)
+
+Spring wires beans at runtime, so an integration test that loads the application context never imports the `@Configuration` class whose `@Bean` it consumes, and none of the source-level strategies can see the link. When a changed production file declares a type carrying one of the configured annotations, the plugin widens the selection:
+
+| Trigger | Setting | Default |
+|---|---|---|
+| Class annotated with `applicationAnnotations` (`@SpringBootApplication`) | `onApplicationClassChanged` | `full_suite` |
+| Class annotated with `configurationAnnotations` (`@Configuration`, `@SpringBootConfiguration`, `@ConfigurationProperties`) | `onConfigurationClassChanged` | `full_suite` |
+
+Each setting accepts `full_suite`, `integration_tests` (adds every test matching `integrationTestPatterns` to whatever discovery selected) or `off`. If `integration_tests` is requested but no test matches `integrationTestPatterns`, the plugin falls back to a full suite rather than silently adding nothing. With `integration_tests`, when discovery finds no unit tests for the changed class, the integration tests are added to that empty selection unless the mode's `DISCOVERY_EMPTY` action is a full suite (`ci` and `strict`), which still runs the full suite. Any change to a file that declares such a class triggers, including comment-only edits; the plugin does not inspect which lines changed. The defaults are identical in every `mode`. A deleted configuration class cannot be read and does not trigger. A malformed `integrationTestPatterns` entry fails the build, even when no trigger fires, and names its index and pattern. With `kotlinEnabled = false` no `.kt` file is parsed, so Kotlin configuration classes never trigger. A Spring trigger that adds integration tests also overrides a `skipped` action for an empty discovery or a parse failure, whether that `skipped` comes from the mode default or from `onDiscoveryEmpty` / `onDiscoveryIncomplete`, so the integration tests still run. `--explain` prints a `Spring escalation:` block naming each file, its annotation and the setting that decided the outcome.
+
+Changes to `application.yml` and `application.properties` are not part of this feature: they already resolve to `UNMAPPED_FILE`, which runs the full suite by default.
+
 ### Source-set auto-discovery
 
 When the consumer applies the Java plugin (or anything that derives from `java-base`), the plugin walks each subproject's `JavaPluginExtension` source sets at `gradle.projectsEvaluated` time and seeds `sourceDirs` / `testDirs` from the live source-set graph. A source set is classified as a **test source set** when a `Test`-typed Gradle task points at its `output.classesDirs` — the same convention `JvmTestSuitePlugin` uses. Everything else falls into `sourceDirs` (the production bucket), including helper / fixture source sets that are consumed by tests at compile time but have no Test task of their own.
@@ -522,6 +559,7 @@ Every row below shows the situation the engine resolved, and the action applied 
 | No changed files at all | `EMPTY_DIFF` | `SKIPPED` | `onEmptyDiff = "full_suite"` / `mode = strict` |
 | Mapping succeeds but discovery returns zero tests | `DISCOVERY_EMPTY` | `SKIPPED` — or `FULL_SUITE` if `mode=ci`/`strict` | `onDiscoveryEmpty` / `mode` |
 | At least one scanned `.java` file failed to parse (malformed / half-committed / encoding glitch) | `DISCOVERY_INCOMPLETE` (takes precedence over both `DISCOVERY_EMPTY` and `DISCOVERY_SUCCESS`) | `SELECTED` — or `FULL_SUITE` if `mode=ci`/`strict` | `onDiscoveryIncomplete` / `mode` |
+| A changed class is annotated `@SpringBootApplication` / `@Configuration` / `@SpringBootConfiguration` / `@ConfigurationProperties` | `SPRING_CONFIG_CHANGED` for a full suite, otherwise `DISCOVERY_SUCCESS` with the integration tests added | `FULL_SUITE` for both kinds | `onApplicationClassChanged` / `onConfigurationClassChanged` |
 | Mixed diff: Java + unmapped file | `UNMAPPED_FILE` (takes precedence) | `FULL_SUITE` | `onUnmappedFile` — set to `"selected"` to fall through to discovery |
 | `baseRef` not resolvable | `FAILED` | Hard error (prevents silent test skipping in CI) | — |
 | Not a git work tree / JGit I/O error | `FAILED` | Hard error | — |

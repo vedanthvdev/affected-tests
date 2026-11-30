@@ -3,6 +3,7 @@ package io.affectedtests.core;
 import io.affectedtests.core.config.Action;
 import io.affectedtests.core.config.AffectedTestsConfig;
 import io.affectedtests.core.config.Situation;
+import io.affectedtests.core.config.SpringEscalationEffect;
 import io.affectedtests.core.discovery.*;
 import io.affectedtests.core.git.GitChangeDetector;
 import io.affectedtests.core.mapping.PathToClassMapper;
@@ -108,7 +109,14 @@ public final class AffectedTestsEngine {
          * {@link Action#FULL_SUITE}, typically via {@link io.affectedtests.core.config.Mode#CI}
          * or {@link io.affectedtests.core.config.Mode#STRICT} defaults.
          */
-        RUN_ALL_ON_DISCOVERY_INCOMPLETE
+        RUN_ALL_ON_DISCOVERY_INCOMPLETE,
+        /**
+         * A changed class carries a Spring application or configuration
+         * annotation and the matching
+         * {@code onApplicationClassChanged} / {@code onConfigurationClassChanged}
+         * setting resolved to a full suite (issue&nbsp;#133).
+         */
+        RUN_ALL_ON_SPRING_CONFIG_CHANGE
     }
 
     /**
@@ -229,6 +237,13 @@ public final class AffectedTestsEngine {
      *                                 etc.) so the renderer never has
      *                                 to null-check the augmentation
      *                                 field.
+     * @param springEscalation         issue&nbsp;#133 — the Spring
+     *                                 application / configuration
+     *                                 triggers found in the diff.
+     *                                 Always non-null;
+     *                                 {@link SpringEscalation.Outcome#NONE}
+     *                                 when nothing fired or the engine
+     *                                 never looked.
      */
     public record AffectedTestsResult(
             Set<String> testClassFqns,
@@ -245,9 +260,13 @@ public final class AffectedTestsEngine {
             Map<String, Set<String>> namingCrossPackageMatches,
             DiscoveryProfile discoveryProfile,
             KotlinDiagnostics kotlinDiagnostics,
-            HeaderEdgesStrategy.AugmentationResult headerEdgesAugmentation
+            HeaderEdgesStrategy.AugmentationResult headerEdgesAugmentation,
+            SpringEscalation.Outcome springEscalation
     ) {
         public AffectedTestsResult {
+            springEscalation = springEscalation == null
+                    ? SpringEscalation.Outcome.NONE
+                    : springEscalation;
             namingCrossPackageMatches = namingCrossPackageMatches == null
                     ? Map.of()
                     : Collections.unmodifiableMap(namingCrossPackageMatches);
@@ -263,6 +282,36 @@ public final class AffectedTestsEngine {
                                     ? Set.of()
                                     : changedProductionClasses)
                     : headerEdgesAugmentation;
+        }
+
+        /**
+         * Backwards-compatible 15-arg constructor — preserves the
+         * pre-issue-#133 record shape. Defaults {@code springEscalation}
+         * to {@link SpringEscalation.Outcome#NONE}.
+         */
+        public AffectedTestsResult(
+                Set<String> testClassFqns,
+                Map<String, Path> testFqnToPath,
+                Set<String> changedFiles,
+                Set<String> changedProductionClasses,
+                Set<String> changedTestClasses,
+                Buckets buckets,
+                boolean runAll,
+                boolean skipped,
+                Situation situation,
+                Action action,
+                EscalationReason escalationReason,
+                Map<String, Set<String>> namingCrossPackageMatches,
+                DiscoveryProfile discoveryProfile,
+                KotlinDiagnostics kotlinDiagnostics,
+                HeaderEdgesStrategy.AugmentationResult headerEdgesAugmentation
+        ) {
+            this(testClassFqns, testFqnToPath, changedFiles,
+                    changedProductionClasses, changedTestClasses,
+                    buckets, runAll, skipped, situation, action,
+                    escalationReason, namingCrossPackageMatches,
+                    discoveryProfile, kotlinDiagnostics,
+                    headerEdgesAugmentation, SpringEscalation.Outcome.NONE);
         }
 
         /**
@@ -541,6 +590,25 @@ public final class AffectedTestsEngine {
         // require touching this site.
         try (ProjectIndex index = ProjectIndex.build(projectDir, config)) {
 
+        // Issue #133 — Spring application / configuration classes are wired
+        // at runtime, so no source-level strategy can see the integration
+        // tests that depend on them. The adopter's onApplicationClassChanged
+        // / onConfigurationClassChanged settings decide how far to widen.
+        SpringEscalation.Outcome springEscalation = SpringEscalation.evaluate(
+                mapping.changedProductionFiles(),
+                relative -> {
+                    Path absolute = projectDir.resolve(relative).toAbsolutePath();
+                    return Files.exists(absolute) ? index.fileMetadata(absolute) : null;
+                },
+                config);
+        if (springEscalation.effect() == SpringEscalationEffect.FULL_SUITE) {
+            log.info("Spring escalation: {} trigger(s) resolved to a full suite.",
+                    springEscalation.triggers().size());
+            return emptyResult(Situation.SPRING_CONFIG_CHANGED, Action.FULL_SUITE, changedFiles,
+                    mapping.productionClasses(), mapping.testClasses(), buckets,
+                    index.kotlinDiagnostics(), null, springEscalation);
+        }
+
         // Issue #132 — header-edges augmentation runs BEFORE the four
         // existing strategies so each downstream strategy sees the
         // union of the diff and the header-edge-derived FQNs. The
@@ -623,6 +691,23 @@ public final class AffectedTestsEngine {
             }
         }
 
+        // Issue #133 — the integration tests are added only after the
+        // empty-selection decision below. Adding them earlier would turn an
+        // empty discovery into a partial selection and bypass the mode's
+        // DISCOVERY_EMPTY action (a full suite in ci / strict).
+        Set<String> springIntegrationTests = Set.of();
+        if (springEscalation.effect() == SpringEscalationEffect.INTEGRATION_TESTS) {
+            springIntegrationTests = SpringEscalation.integrationTests(
+                    knownTests.keySet(), config.integrationTestPatterns());
+            if (springIntegrationTests.isEmpty()) {
+                log.info("Spring escalation: no test matched integrationTestPatterns {}; "
+                        + "falling back to a full suite.", config.integrationTestPatterns());
+                return emptyResult(Situation.SPRING_CONFIG_CHANGED, Action.FULL_SUITE, changedFiles,
+                        mapping.productionClasses(), mapping.testClasses(), buckets,
+                        index.kotlinDiagnostics(), headerEdgesAugmentation, springEscalation);
+            }
+        }
+
         // Parse failures during index / strategy walks mean the Usage /
         // Implementation / Transitive tiers may have silently dropped
         // tests that actually do reference the changed production code.
@@ -639,12 +724,17 @@ public final class AffectedTestsEngine {
                             + "selection may be incomplete. Action: {}. See WARN lines above "
                             + "for the specific files that failed to parse.",
                     parseFailures, action);
-            if (action == Action.FULL_SUITE || action == Action.SKIPPED) {
+            // Issue #133 — a Spring trigger asked for the integration tests,
+            // so a SKIPPED decision lets them through, as it does when
+            // discovery is empty. FULL_SUITE still wins.
+            boolean skippedWithoutSpringTests =
+                    action == Action.SKIPPED && springIntegrationTests.isEmpty();
+            if (action == Action.FULL_SUITE || skippedWithoutSpringTests) {
                 return emptyResult(Situation.DISCOVERY_INCOMPLETE, action, changedFiles,
                         mapping.productionClasses(), mapping.testClasses(), buckets,
-                        index.kotlinDiagnostics(), headerEdgesAugmentation);
+                        index.kotlinDiagnostics(), headerEdgesAugmentation, springEscalation);
             }
-            // SELECTED: honour the situation but fall through to the
+            // SELECTED (or SKIPPED with Spring tests): honour the situation but fall through to the
             // shared empty/selected tail below. The tail now picks the
             // returned situation based on parseFailures so both the
             // happy path and this one share one log line ({@code "==="
@@ -667,11 +757,28 @@ public final class AffectedTestsEngine {
                     ? Situation.DISCOVERY_INCOMPLETE
                     : Situation.DISCOVERY_EMPTY;
             Action action = config.actionFor(emptySituation);
-            log.info("Discovery produced no affected tests. Situation: {}, Action: {}.",
-                    emptySituation, action);
-            return emptyResult(emptySituation, action, changedFiles,
-                    mapping.productionClasses(), mapping.testClasses(), buckets,
-                    index.kotlinDiagnostics(), headerEdgesAugmentation);
+            // Issue #133 — a FULL_SUITE decision stays a full suite, so
+            // ci / strict keep master's safety net. SELECTED and SKIPPED
+            // let the Spring integration tests become the selection, which
+            // runs more than a skip and matches the explicit setting.
+            boolean springSuppliesSelection = action != Action.FULL_SUITE
+                    && !springIntegrationTests.isEmpty();
+            if (!springSuppliesSelection) {
+                log.info("Discovery produced no affected tests. Situation: {}, Action: {}.",
+                        emptySituation, action);
+                return emptyResult(emptySituation, action, changedFiles,
+                        mapping.productionClasses(), mapping.testClasses(), buckets,
+                        index.kotlinDiagnostics(), headerEdgesAugmentation, springEscalation);
+            }
+        }
+
+        for (String fqn : springIntegrationTests) {
+            if (allTestsToRun.add(fqn)) {
+                fqnToPath.put(fqn, knownTests.get(fqn));
+            }
+        }
+        if (!springIntegrationTests.isEmpty()) {
+            log.info("Spring escalation: added {} integration test(s).", springIntegrationTests.size());
         }
 
         log.info("=== Result: {} affected test classes ({}) ===",
@@ -706,7 +813,8 @@ public final class AffectedTestsEngine {
                 survivingCrossPackage,
                 profile,
                 index.kotlinDiagnostics(),
-                headerEdgesAugmentation
+                headerEdgesAugmentation,
+                springEscalation
         );
         }
     }
@@ -872,6 +980,18 @@ public final class AffectedTestsEngine {
                                             Buckets buckets,
                                             KotlinDiagnostics kotlinDiagnostics,
                                             HeaderEdgesStrategy.AugmentationResult headerEdgesAugmentation) {
+        return emptyResult(situation, action, changedFiles, changedProduction, changedTests,
+                buckets, kotlinDiagnostics, headerEdgesAugmentation, SpringEscalation.Outcome.NONE);
+    }
+
+    private AffectedTestsResult emptyResult(Situation situation, Action action,
+                                            Set<String> changedFiles,
+                                            Set<String> changedProduction,
+                                            Set<String> changedTests,
+                                            Buckets buckets,
+                                            KotlinDiagnostics kotlinDiagnostics,
+                                            HeaderEdgesStrategy.AugmentationResult headerEdgesAugmentation,
+                                            SpringEscalation.Outcome springEscalation) {
         boolean runAll = action == Action.FULL_SUITE;
         // SELECTED on an ambiguous branch is treated as "skipped" for the
         // Gradle task's wiring — there is nothing to dispatch either way —
@@ -894,7 +1014,8 @@ public final class AffectedTestsEngine {
                 Map.of(),
                 DiscoveryProfile.empty(),
                 kotlinDiagnostics == null ? KotlinDiagnostics.EMPTY : kotlinDiagnostics,
-                headerEdgesAugmentation
+                headerEdgesAugmentation,
+                springEscalation
         );
     }
 
@@ -964,6 +1085,7 @@ public final class AffectedTestsEngine {
             case DISCOVERY_EMPTY -> EscalationReason.RUN_ALL_IF_NO_MATCHES;
             case DISCOVERY_INCOMPLETE -> EscalationReason.RUN_ALL_ON_DISCOVERY_INCOMPLETE;
             case UNMAPPED_FILE -> EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE;
+            case SPRING_CONFIG_CHANGED -> EscalationReason.RUN_ALL_ON_SPRING_CONFIG_CHANGE;
             case ALL_FILES_IGNORED -> EscalationReason.RUN_ALL_ON_ALL_FILES_IGNORED;
             case ALL_FILES_OUT_OF_SCOPE -> EscalationReason.RUN_ALL_ON_ALL_FILES_OUT_OF_SCOPE;
             case DISCOVERY_SUCCESS -> EscalationReason.NONE;
