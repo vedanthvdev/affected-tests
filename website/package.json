@@ -1,0 +1,33 @@
+{
+  "name": "affected-tests-playground",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "engine": "cd .. && ./gradlew :affected-tests-playground:playgroundBundle",
+    "dev": "npm run engine && vite",
+    "build": "npm run engine && tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "smoke": "node e2e/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "canvas-confetti": "^1.9.4",
+    "motion": "^14.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "playwright": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

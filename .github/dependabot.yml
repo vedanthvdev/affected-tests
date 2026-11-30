@@ -34,6 +34,25 @@ updates:
           - "minor"
           - "patch"
 
+  # ── npm (playground website) ────────────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/website"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    labels:
+      - "enhancement"
+    groups:
+      website-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+
   # ── Gradle (root + subprojects) ─────────────────────────────────
   # Dependabot scans every build.gradle / settings.gradle under
   # the configured directory, so a single entry covers

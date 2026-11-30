@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — playground website that runs the real engine in the browser (issue #165)
+
+`website/` is a Vite and React site that runs `AffectedTestsEngine` and
+`ExplainRenderer` in the browser through CheerpJ, against a generated
+Spring project of 200+ test classes. Visitors choose changed files, edit
+any setting (the defaults are read from the engine), and see the verdict,
+the selected tests and the `--explain` output. The new
+`affected-tests-playground` module is the Java entry point and is not
+published. The plugin itself is unchanged.
+
 ### Changed — engine and explain output are usable outside Gradle (issue #163)
 
 `AffectedTestsEngine` gains `run(Set<String> changedFiles)`, which runs the
