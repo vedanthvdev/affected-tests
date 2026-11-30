@@ -629,6 +629,20 @@ public final class ProjectIndexCache {
         sb.append(excludeSorted);
         sb.append("|headerEdgesIgnore:");
         appendList(sb, config.headerEdgesIgnore());
+        // Issue #101 — every remaining discovery knob participates so a
+        // DSL edit between runs forces a clean rebuild instead of a warm
+        // hit that seeds metadata (and Kotlin diagnostics) the new
+        // config would not have produced.
+        sb.append("|strategies:");
+        appendList(sb, List.copyOf(config.strategies()));
+        sb.append("|testSuffixes:");
+        appendList(sb, config.testSuffixes());
+        sb.append("|transitiveDepth:").append(config.transitiveDepth());
+        sb.append("|includeImplementationTests:").append(config.includeImplementationTests());
+        sb.append("|implementationNaming:");
+        appendList(sb, config.implementationNaming());
+        sb.append("|ignorePaths:");
+        appendList(sb, config.ignorePaths());
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] digest = md.digest(sb.toString().getBytes(StandardCharsets.UTF_8));

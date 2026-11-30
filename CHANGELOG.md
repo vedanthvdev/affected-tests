@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed — DSL edits between runs now invalidate the warm index cache (issue #101)
+
+`ProjectIndexCache.configHash` only covered the scan-dir lists and the
+Kotlin and header-edges knobs, so changing `strategies`, `testSuffixes`,
+`transitiveDepth`, `includeImplementationTests`, `implementationNaming`
+or `ignorePaths` between runs reused the warm snapshot and seeded
+per-file metadata the new configuration would not have produced. All six
+now participate in the hash (order-insensitive for the list knobs), and a
+test pins that every `AffectedTestsConfig` field is classified as hashed
+or deliberately excluded. The first run after upgrading is a cold rebuild.
+
 ### Documentation — removed the unimplemented `--dry-run` alias (issue #109)
 
 `docs/DESIGN-v2.md` documented `--dry-run` as a task-flag alias for
