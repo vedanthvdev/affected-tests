@@ -99,6 +99,11 @@ public final class AffectedTestsConfig {
     private final int headerEdgesDepth;
     private final int headerEdgesMaxSiblings;
     private final List<String> headerEdgesIgnore;
+    private final SpringEscalationEffect onApplicationClassChanged;
+    private final SpringEscalationEffect onConfigurationClassChanged;
+    private final List<String> applicationAnnotations;
+    private final List<String> configurationAnnotations;
+    private final List<String> integrationTestPatterns;
 
     private AffectedTestsConfig(Builder builder) {
         this.baseRef = builder.baseRef;
@@ -140,6 +145,11 @@ public final class AffectedTestsConfig {
         this.headerEdgesDepth = builder.headerEdgesDepth;
         this.headerEdgesMaxSiblings = builder.headerEdgesMaxSiblings;
         this.headerEdgesIgnore = List.copyOf(builder.headerEdgesIgnore);
+        this.onApplicationClassChanged = builder.onApplicationClassChanged;
+        this.onConfigurationClassChanged = builder.onConfigurationClassChanged;
+        this.applicationAnnotations = List.copyOf(builder.applicationAnnotations);
+        this.configurationAnnotations = List.copyOf(builder.configurationAnnotations);
+        this.integrationTestPatterns = List.copyOf(builder.integrationTestPatterns);
     }
 
     /** Parallel pair returned from the situation-action resolver. */
@@ -182,6 +192,7 @@ public final class AffectedTestsConfig {
         resolveInto(actions, sources, Situation.UNMAPPED_FILE, b.onUnmappedFile, effectiveMode);
         resolveInto(actions, sources, Situation.DISCOVERY_EMPTY, b.onDiscoveryEmpty, effectiveMode);
         resolveInto(actions, sources, Situation.DISCOVERY_INCOMPLETE, b.onDiscoveryIncomplete, effectiveMode);
+        resolveInto(actions, sources, Situation.SPRING_CONFIG_CHANGED, null, effectiveMode);
         actions.put(Situation.DISCOVERY_SUCCESS, Action.SELECTED);
         sources.put(Situation.DISCOVERY_SUCCESS, ActionSource.EXPLICIT);
         return new ResolvedActions(Map.copyOf(actions), Map.copyOf(sources));
@@ -208,7 +219,7 @@ public final class AffectedTestsConfig {
         return switch (effectiveMode) {
             case LOCAL -> switch (s) {
                 case EMPTY_DIFF, ALL_FILES_IGNORED, ALL_FILES_OUT_OF_SCOPE, DISCOVERY_EMPTY -> Action.SKIPPED;
-                case UNMAPPED_FILE -> Action.FULL_SUITE;
+                case UNMAPPED_FILE, SPRING_CONFIG_CHANGED -> Action.FULL_SUITE;
                 // LOCAL is the dev-iteration profile: surfacing the WARN
                 // at parse time is enough feedback, and forcing a full
                 // suite on every parse hiccup would make the wrapper
@@ -223,13 +234,14 @@ public final class AffectedTestsConfig {
                 // default to running everything. Operators who know their
                 // trees have transient parse noise can override with
                 // {@code onDiscoveryIncomplete = "selected"}.
-                case UNMAPPED_FILE, DISCOVERY_EMPTY, DISCOVERY_INCOMPLETE -> Action.FULL_SUITE;
+                case UNMAPPED_FILE, DISCOVERY_EMPTY, DISCOVERY_INCOMPLETE, SPRING_CONFIG_CHANGED ->
+                        Action.FULL_SUITE;
                 case DISCOVERY_SUCCESS -> Action.SELECTED;
             };
             case STRICT -> switch (s) {
                 case ALL_FILES_OUT_OF_SCOPE -> Action.SKIPPED;
                 case EMPTY_DIFF, ALL_FILES_IGNORED, UNMAPPED_FILE, DISCOVERY_EMPTY,
-                     DISCOVERY_INCOMPLETE -> Action.FULL_SUITE;
+                     DISCOVERY_INCOMPLETE, SPRING_CONFIG_CHANGED -> Action.FULL_SUITE;
                 case DISCOVERY_SUCCESS -> Action.SELECTED;
             };
             case AUTO -> throw new IllegalStateException(
@@ -410,6 +422,42 @@ public final class AffectedTestsConfig {
      * the user-set list is null.
      */
     public List<String> headerEdgesIgnore() { return headerEdgesIgnore; }
+
+    /**
+     * Issue&nbsp;#133 — what a change to a class carrying one of the
+     * {@link #applicationAnnotations()} adds to the selection.
+     * Default {@link SpringEscalationEffect#FULL_SUITE}.
+     */
+    public SpringEscalationEffect onApplicationClassChanged() { return onApplicationClassChanged; }
+
+    /**
+     * Issue&nbsp;#133 — what a change to a class carrying one of the
+     * {@link #configurationAnnotations()} adds to the selection.
+     * Default {@link SpringEscalationEffect#FULL_SUITE}.
+     */
+    public SpringEscalationEffect onConfigurationClassChanged() { return onConfigurationClassChanged; }
+
+    /**
+     * Issue&nbsp;#133 — class annotations that mark a Spring application
+     * entry point. Simple names or fully-qualified names; matching is by
+     * simple name. Default {@code ["SpringBootApplication"]}.
+     */
+    public List<String> applicationAnnotations() { return applicationAnnotations; }
+
+    /**
+     * Issue&nbsp;#133 — class annotations that mark a Spring configuration
+     * class. Simple names or fully-qualified names; matching is by
+     * simple name. Default {@code ["Configuration", "SpringBootConfiguration",
+     * "ConfigurationProperties"]}.
+     */
+    public List<String> configurationAnnotations() { return configurationAnnotations; }
+
+    /**
+     * Issue&nbsp;#133 — globs over test FQNs (dots read as {@code /}) that
+     * identify integration tests. Default
+     * {@code ["**&#47;*IT", "**&#47;*ITTest", "**&#47;*IntegrationTest"]}.
+     */
+    public List<String> integrationTestPatterns() { return integrationTestPatterns; }
 
     public List<String> testSuffixes() { return testSuffixes; }
     public List<String> sourceDirs() { return sourceDirs; }
@@ -721,6 +769,12 @@ public final class AffectedTestsConfig {
         private int headerEdgesDepth = 1;
         private int headerEdgesMaxSiblings = 5;
         private List<String> headerEdgesIgnore = DEFAULT_HEADER_EDGES_IGNORE;
+        private SpringEscalationEffect onApplicationClassChanged = SpringEscalationEffect.FULL_SUITE;
+        private SpringEscalationEffect onConfigurationClassChanged = SpringEscalationEffect.FULL_SUITE;
+        private List<String> applicationAnnotations = List.of("SpringBootApplication");
+        private List<String> configurationAnnotations = List.of("Configuration", "SpringBootConfiguration",
+            "ConfigurationProperties");
+        private List<String> integrationTestPatterns = List.of("**/*IT", "**/*ITTest", "**/*IntegrationTest");
 
         private Mode mode;
         private Action onEmptyDiff;
@@ -933,6 +987,41 @@ public final class AffectedTestsConfig {
         public Builder headerEdgesIgnore(List<String> v) {
             this.headerEdgesIgnore = Objects.requireNonNull(v,
                     "headerEdgesIgnore must not be null");
+            return this;
+        }
+
+        /** @see AffectedTestsConfig#onApplicationClassChanged() */
+        public Builder onApplicationClassChanged(SpringEscalationEffect v) {
+            this.onApplicationClassChanged = Objects.requireNonNull(v,
+                    "onApplicationClassChanged must not be null");
+            return this;
+        }
+
+        /** @see AffectedTestsConfig#onConfigurationClassChanged() */
+        public Builder onConfigurationClassChanged(SpringEscalationEffect v) {
+            this.onConfigurationClassChanged = Objects.requireNonNull(v,
+                    "onConfigurationClassChanged must not be null");
+            return this;
+        }
+
+        /** @see AffectedTestsConfig#applicationAnnotations() */
+        public Builder applicationAnnotations(List<String> v) {
+            this.applicationAnnotations = Objects.requireNonNull(v,
+                    "applicationAnnotations must not be null");
+            return this;
+        }
+
+        /** @see AffectedTestsConfig#configurationAnnotations() */
+        public Builder configurationAnnotations(List<String> v) {
+            this.configurationAnnotations = Objects.requireNonNull(v,
+                    "configurationAnnotations must not be null");
+            return this;
+        }
+
+        /** @see AffectedTestsConfig#integrationTestPatterns() */
+        public Builder integrationTestPatterns(List<String> v) {
+            this.integrationTestPatterns = Objects.requireNonNull(v,
+                    "integrationTestPatterns must not be null");
             return this;
         }
         public Builder testSuffixes(List<String> v) {

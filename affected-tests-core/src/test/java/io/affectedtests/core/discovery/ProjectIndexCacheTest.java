@@ -733,7 +733,9 @@ class ProjectIndexCacheTest {
     private static final Set<String> EXCLUDED_FROM_CONFIG_HASH = Set.of(
             "baseRef", "includeUncommitted", "includeStaged", "testTaskNames",
             "gradlewTimeoutSeconds", "mode", "effectiveMode", "situationActions",
-            "situationActionSources", "parallelDiscovery");
+            "situationActionSources", "parallelDiscovery",
+            "onApplicationClassChanged", "onConfigurationClassChanged",
+            "applicationAnnotations", "configurationAnnotations", "integrationTestPatterns");
 
     private static final Set<String> IN_CONFIG_HASH = Set.of(
             "sourceDirs", "testDirs", "outOfScopeSourceDirs", "outOfScopeTestDirs",

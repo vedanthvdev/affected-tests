@@ -243,6 +243,57 @@ public abstract class AffectedTestsExtension {
     public abstract ListProperty<String> getHeaderEdgesIgnore();
 
     /**
+     * Issue&nbsp;#133 — what a change to a Spring application class
+     * (annotated with one of {@link #getApplicationAnnotations()})
+     * adds to the selection: {@code "full_suite"}, {@code "integration_tests"}
+     * or {@code "off"}. Default {@code "full_suite"}.
+     *
+     * @return the onApplicationClassChanged property
+     */
+    public abstract Property<String> getOnApplicationClassChanged();
+
+    /**
+     * Issue&nbsp;#133 — what a change to a Spring configuration class
+     * (annotated with one of {@link #getConfigurationAnnotations()})
+     * adds to the selection: {@code "full_suite"}, {@code "integration_tests"}
+     * or {@code "off"}. Default {@code "full_suite"}.
+     *
+     * @return the onConfigurationClassChanged property
+     */
+    public abstract Property<String> getOnConfigurationClassChanged();
+
+    /**
+     * Issue&nbsp;#133 — class annotations (simple or fully-qualified
+     * names, matched by simple name) that mark a Spring application
+     * class. An empty or unset list keeps the default
+     * {@code ["SpringBootApplication"]}; use
+     * {@code onApplicationClassChanged = "off"} to disable the trigger.
+     *
+     * @return the applicationAnnotations list property
+     */
+    public abstract ListProperty<String> getApplicationAnnotations();
+
+    /**
+     * Issue&nbsp;#133 — class annotations (simple or fully-qualified
+     * names, matched by simple name) that mark a Spring configuration
+     * class. An empty or unset list keeps the default
+     * {@code ["Configuration", "SpringBootConfiguration", "ConfigurationProperties"]}; use
+     * {@code onConfigurationClassChanged = "off"} to disable the trigger.
+     *
+     * @return the configurationAnnotations list property
+     */
+    public abstract ListProperty<String> getConfigurationAnnotations();
+
+    /**
+     * Issue&nbsp;#133 — globs over test FQNs (dots read as {@code /})
+     * that identify integration tests. An empty or unset list keeps the
+     * default {@code ["**&#47;*IT", "**&#47;*ITTest", "**&#47;*IntegrationTest"]}.
+     *
+     * @return the integrationTestPatterns list property
+     */
+    public abstract ListProperty<String> getIntegrationTestPatterns();
+
+    /**
      * Test class suffixes used by the naming strategy.
      * Default: {@code ["Test", "IT", "ITTest", "IntegrationTest"]}.
      *

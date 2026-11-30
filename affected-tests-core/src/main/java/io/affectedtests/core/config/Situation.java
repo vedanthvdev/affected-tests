@@ -6,7 +6,7 @@ package io.affectedtests.core.config;
  * {@link Action} via the per-situation config in
  * {@link AffectedTestsConfig}.
  *
- * <p>The seven situations are deliberately exhaustive and mutually exclusive,
+ * <p>The eight situations are deliberately exhaustive and mutually exclusive,
  * so a human reading the {@code --explain} output never has to reconstruct
  * which of several overlapping "safety net" branches the engine actually
  * took. The priority in {@link io.affectedtests.core.AffectedTestsEngine}
@@ -86,6 +86,15 @@ public enum Situation {
      * can override per-situation via {@code onDiscoveryIncomplete}.
      */
     DISCOVERY_INCOMPLETE,
+
+    /**
+     * A changed class carries a Spring application or configuration
+     * annotation and the matching setting
+     * ({@code onApplicationClassChanged} / {@code onConfigurationClassChanged})
+     * resolved to a full suite, or resolved to integration tests when
+     * none could be identified. Issue&nbsp;#133.
+     */
+    SPRING_CONFIG_CHANGED,
 
     /** Discovery ran and produced a non-empty test selection. */
     DISCOVERY_SUCCESS

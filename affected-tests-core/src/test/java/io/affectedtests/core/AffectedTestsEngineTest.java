@@ -5,6 +5,7 @@ import io.affectedtests.core.config.Action;
 import io.affectedtests.core.config.AffectedTestsConfig;
 import io.affectedtests.core.config.Mode;
 import io.affectedtests.core.config.Situation;
+import io.affectedtests.core.config.SpringEscalationEffect;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -850,6 +851,49 @@ class AffectedTestsEngineTest {
             assertFalse(result.runAll());
             assertTrue(result.testClassFqns().isEmpty(),
                     "SKIPPED must yield no selected tests");
+        }
+    }
+
+    @Test
+    void springIntegrationTestsStillRunWhenDiscoveryIncompleteIsSkipped() throws Exception {
+        // A changed @Configuration class asks for the integration tests.
+        // An explicit onDiscoveryIncomplete = SKIPPED must not swallow that
+        // request, the same way an empty discovery does not.
+        try (Git git = initRepoWithInitialCommit()) {
+            String base = git.log().call().iterator().next().getName();
+
+            Path prodDir = tempDir.resolve("src/main/java/com/example");
+            Files.createDirectories(prodDir);
+            Files.writeString(prodDir.resolve("SecurityConfig.java"),
+                    "package com.example;\n@Configuration\npublic class SecurityConfig {}");
+
+            Path testDir = tempDir.resolve("src/test/java/com/example");
+            Files.createDirectories(testDir);
+            Files.writeString(testDir.resolve("CheckoutIT.java"),
+                    "package com.example;\npublic class CheckoutIT {}");
+            Files.writeString(testDir.resolve("BrokenTest.java"),
+                    "package com.example; public class BrokenTest {");
+
+            git.add().addFilepattern(".").call();
+            git.commit().setMessage("add SecurityConfig + integration test + broken test").call();
+
+            AffectedTestsConfig config = AffectedTestsConfig.builder()
+                    .baseRef(base)
+                    .mode(Mode.CI)
+                    .onDiscoveryIncomplete(Action.SKIPPED)
+                    .onConfigurationClassChanged(SpringEscalationEffect.INTEGRATION_TESTS)
+                    .includeUncommitted(false)
+                    .includeStaged(false)
+                    .strategies(Set.of("usage"))
+                    .transitiveDepth(0)
+                    .build();
+
+            AffectedTestsEngine.AffectedTestsResult result = new AffectedTestsEngine(config, tempDir).run();
+
+            assertEquals(Situation.DISCOVERY_INCOMPLETE, result.situation());
+            assertEquals(Action.SELECTED, result.action());
+            assertTrue(result.testClassFqns().contains("com.example.CheckoutIT"),
+                    "The integration test must run: " + result.testClassFqns());
         }
     }
 

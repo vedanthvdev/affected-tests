@@ -165,6 +165,11 @@ public class AffectedTestsPlugin implements Plugin<Project> {
             task.getHeaderEdgesDepth().set(extension.getHeaderEdgesDepth());
             task.getHeaderEdgesMaxSiblings().set(extension.getHeaderEdgesMaxSiblings());
             task.getHeaderEdgesIgnore().set(extension.getHeaderEdgesIgnore());
+            task.getOnApplicationClassChanged().set(extension.getOnApplicationClassChanged());
+            task.getOnConfigurationClassChanged().set(extension.getOnConfigurationClassChanged());
+            task.getApplicationAnnotations().set(extension.getApplicationAnnotations());
+            task.getConfigurationAnnotations().set(extension.getConfigurationAnnotations());
+            task.getIntegrationTestPatterns().set(extension.getIntegrationTestPatterns());
             task.getMode().set(extension.getMode());
             task.getOnEmptyDiff().set(extension.getOnEmptyDiff());
             task.getOnAllFilesIgnored().set(extension.getOnAllFilesIgnored());
