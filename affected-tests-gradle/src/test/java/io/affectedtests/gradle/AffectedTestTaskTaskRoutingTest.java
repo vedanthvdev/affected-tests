@@ -1,5 +1,6 @@
 package io.affectedtests.gradle;
 
+import io.affectedtests.core.explain.ExplainRenderer;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -22,10 +23,10 @@ class AffectedTestTaskTaskRoutingTest {
         // with "test", and the 1-arg form must keep delegating
         // to "test" so a test-only DSL caller doesn't have to
         // touch its config to upgrade.
-        assertEquals(":test", AffectedTestTask.testTaskPath(""));
-        assertEquals(":app:test", AffectedTestTask.testTaskPath(":app"));
-        assertEquals(":test", AffectedTestTask.testTaskPath("", "test"));
-        assertEquals(":app:test", AffectedTestTask.testTaskPath(":app", "test"));
+        assertEquals(":test", ExplainRenderer.testTaskPath(""));
+        assertEquals(":app:test", ExplainRenderer.testTaskPath(":app"));
+        assertEquals(":test", ExplainRenderer.testTaskPath("", "test"));
+        assertEquals(":app:test", ExplainRenderer.testTaskPath(":app", "test"));
     }
 
     @Test
@@ -35,10 +36,10 @@ class AffectedTestTaskTaskRoutingTest {
         // would land in the wrong bucket and either fail with
         // "No tests found" (wrong source set) or silently
         // run the wrong task.
-        assertEquals(":integrationTest", AffectedTestTask.testTaskPath("", "integrationTest"));
-        assertEquals(":app:e2eTest", AffectedTestTask.testTaskPath(":app", "e2eTest"));
+        assertEquals(":integrationTest", ExplainRenderer.testTaskPath("", "integrationTest"));
+        assertEquals(":app:e2eTest", ExplainRenderer.testTaskPath(":app", "e2eTest"));
         assertEquals(":services:payment:integrationTest",
-                AffectedTestTask.testTaskPath(":services:payment", "integrationTest"));
+                ExplainRenderer.testTaskPath(":services:payment", "integrationTest"));
     }
 
     @Test

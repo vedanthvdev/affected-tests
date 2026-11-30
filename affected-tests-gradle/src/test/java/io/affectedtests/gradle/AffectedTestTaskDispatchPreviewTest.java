@@ -1,5 +1,6 @@
 package io.affectedtests.gradle;
 
+import io.affectedtests.core.explain.ExplainRenderer;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -71,7 +72,7 @@ class AffectedTestTaskDispatchPreviewTest {
         // nothing hidden. Also pins LIFECYCLE_FQN_PREVIEW_LIMIT as
         // a package-private constant so the test stays synced with
         // the renderer on a limit change.
-        int limit = AffectedTestTask.LIFECYCLE_FQN_PREVIEW_LIMIT;
+        int limit = ExplainRenderer.LIFECYCLE_FQN_PREVIEW_LIMIT;
         List<String> fqns = IntStream.range(0, limit)
                 .mapToObj(i -> "com.example.Test" + i)
                 .toList();
@@ -90,7 +91,7 @@ class AffectedTestTaskDispatchPreviewTest {
         // Twenty FQNs, limit is five (see LIFECYCLE_FQN_PREVIEW_LIMIT):
         // lifecycle output must contain the first five FQNs and a
         // single "… and 15 more (use --info for full list)" tail.
-        int limit = AffectedTestTask.LIFECYCLE_FQN_PREVIEW_LIMIT;
+        int limit = ExplainRenderer.LIFECYCLE_FQN_PREVIEW_LIMIT;
         List<String> fqns = IntStream.range(0, 20)
                 .mapToObj(i -> "com.example.Test" + i)
                 .toList();
@@ -132,7 +133,7 @@ class AffectedTestTaskDispatchPreviewTest {
         List<String> lines = AffectedTestTask.renderLifecycleDispatchPreview(
                 "application:test", fqns);
 
-        assertEquals(1 + AffectedTestTask.LIFECYCLE_FQN_PREVIEW_LIMIT + 1, lines.size(),
+        assertEquals(1 + ExplainRenderer.LIFECYCLE_FQN_PREVIEW_LIMIT + 1, lines.size(),
                 "Lifecycle preview must stay bounded regardless of dispatch size — "
                         + "this is the load-bearing property for the 4 MiB step cap");
     }

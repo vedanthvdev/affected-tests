@@ -447,16 +447,32 @@ public final class AffectedTestsEngine {
      * the affected test set.
      */
     public AffectedTestsResult run() {
+        logAnalysisHeader();
+        return analyse(new GitChangeDetector(projectDir, config).detectChangedFiles());
+    }
+
+    /**
+     * Runs the same pipeline as {@link #run()} for a caller-supplied set of
+     * changed files instead of asking git. Paths are project-relative with
+     * forward slashes, exactly as {@link GitChangeDetector} reports them, so
+     * no git repository is needed. Intended for embedders that already know
+     * which files changed, such as an in-browser playground.
+     */
+    public AffectedTestsResult run(Set<String> changedFiles) {
+        logAnalysisHeader();
+        return analyse(Objects.requireNonNull(changedFiles, "changedFiles"));
+    }
+
+    private void logAnalysisHeader() {
         log.info("=== Affected Tests Analysis ===");
         log.info("Project dir: {}", projectDir);
         log.info("Base ref: {}", config.baseRef());
         log.info("Strategies: {}", config.strategies());
         log.info("Transitive depth: {}", config.transitiveDepth());
         log.info("Effective mode: {}", config.effectiveMode());
+    }
 
-        GitChangeDetector changeDetector = new GitChangeDetector(projectDir, config);
-        Set<String> changedFiles = changeDetector.detectChangedFiles();
-
+    private AffectedTestsResult analyse(Set<String> changedFiles) {
         if (changedFiles.isEmpty()) {
             log.info("No changed files detected.");
             return resolveAmbiguous(Situation.EMPTY_DIFF, changedFiles,

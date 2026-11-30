@@ -1,4 +1,4 @@
-package io.affectedtests.gradle;
+package io.affectedtests.core.explain;
 
 import io.affectedtests.core.AffectedTestsEngine.AffectedTestsResult;
 import io.affectedtests.core.AffectedTestsEngine.Buckets;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * full per-situation matrix so operators can see setting interactions at
  * a glance.
  */
-class AffectedTestTaskExplainFormatTest {
+class ExplainRendererTest {
 
     private static String joined(List<String> lines) {
         return String.join("\n", lines);
@@ -47,7 +47,7 @@ class AffectedTestTaskExplainFormatTest {
                 Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.startsWith("=== Affected Tests — decision trace (--explain) ==="),
                 "Header must be the first line so operators (and log greps) can pin trace start");
@@ -76,7 +76,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("ignored         1"),
                 "Ignored bucket count must surface — otherwise operators can't tell that a "
@@ -116,7 +116,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("(+5 more)"),
                 "Truncation suffix must name the exact remainder so a 15-file diff can't "
@@ -137,7 +137,7 @@ class AffectedTestTaskExplainFormatTest {
                 Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_ALL_FILES_IGNORED);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("source: explicit onXxx setting"),
                 "Explicit setting must surface distinctly from the mode-default source — "
@@ -159,7 +159,7 @@ class AffectedTestTaskExplainFormatTest {
                 Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_IF_NO_MATCHES);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("source: mode default"),
                 "When only mode is set the trace must name mode as the source, not guess "
@@ -186,7 +186,7 @@ class AffectedTestTaskExplainFormatTest {
                 Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("source: mode default"),
                 "Zero-config installs must surface MODE_DEFAULT in v2.0 — the pre-v2 "
@@ -206,7 +206,7 @@ class AffectedTestTaskExplainFormatTest {
                 Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         // Every Situation must appear in the matrix so operators never have
         // to ask "what would've happened if the diff had been different?" —
@@ -271,9 +271,9 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String runAllTrace = joined(AffectedTestTask.renderExplainTrace(config, runAll));
-        String skippedTrace = joined(AffectedTestTask.renderExplainTrace(config, skipped));
-        String selectedTrace = joined(AffectedTestTask.renderExplainTrace(config, selected));
+        String runAllTrace = joined(ExplainRenderer.renderExplainTrace(config, runAll));
+        String skippedTrace = joined(ExplainRenderer.renderExplainTrace(config, skipped));
+        String selectedTrace = joined(ExplainRenderer.renderExplainTrace(config, selected));
 
         assertTrue(runAllTrace.contains("Outcome:         FULL_SUITE"),
                 "FULL_SUITE outcome must name itself so the reader never has to infer from counts");
@@ -313,7 +313,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Hint:"),
                 "A silent zero-match on configured out-of-scope dirs must produce a Hint line "
@@ -341,7 +341,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Hint:"),
                 "Hint must fire for outOfScopeSourceDirs zero-match too, not just the test-dirs knob");
@@ -368,7 +368,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.ALL_FILES_OUT_OF_SCOPE, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must not render when the out-of-scope bucket is non-empty — "
@@ -393,7 +393,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must stay silent for zero-config installs — nobody opted into out-of-scope dirs");
@@ -422,7 +422,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.ALL_FILES_IGNORED, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must stay silent on ALL_FILES_IGNORED — the diff contained nothing "
@@ -452,7 +452,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must stay silent on UNMAPPED_FILE — the diff's unmapped files "
@@ -483,7 +483,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Hint:"),
                 "UNMAPPED_FILE with Kotlin sources must still emit a hint");
@@ -526,7 +526,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Non-Java/Kotlin source (.groovy) mapped via filename only;"
                         + " AST-driven strategies skipped (separate issue)."),
@@ -571,7 +571,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Non-Java/Kotlin source (.groovy)"),
                 "Demoted polyglot hint must still fire for .groovy");
@@ -604,7 +604,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must stay silent — build.gradle.kts is configuration, not "
@@ -636,7 +636,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.UNMAPPED_FILE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Kotlin source unmapped"),
                 "The new PR #1 hint must fire on .kt files even when other "
@@ -672,7 +672,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_EMPTY, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_IF_NO_MATCHES);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Hint:"),
                 "Hint must fire on DISCOVERY_EMPTY too — that's the case where an "
@@ -703,7 +703,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.ALL_FILES_OUT_OF_SCOPE, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must stay silent on ALL_FILES_OUT_OF_SCOPE — the config is biting as "
@@ -727,25 +727,11 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.EMPTY_DIFF, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Hint:"),
                 "Hint must stay silent when there are no changed files — nothing to diagnose");
     }
-
-    // ------------------------------------------------------------------
-    // v2.2 — situation-specific Hint branches
-    //
-    // Pre-v2.2 every mapper-touching situation produced the same
-    // "outOfScopeTestDirs is configured but no file matched" hint.
-    // That was actively misleading on DISCOVERY_EMPTY runs (where the
-    // OOS knob was not the reason discovery mapped zero tests) and
-    // on DISCOVERY_INCOMPLETE runs (where a Java parse failure, not
-    // an OOS matcher, dropped files from the mapper). v2.2 splits
-    // the single hint into three targeted branches; these tests
-    // lock in each branch's content so regressions show up as test
-    // failures rather than as user-invisible wording drift.
-    // ------------------------------------------------------------------
 
     @Test
     void discoveryEmptyHintNamesNamingSuffixesAndTestDirs() {
@@ -774,7 +760,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_EMPTY, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_IF_NO_MATCHES);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Hint:            discovery mapped 0 test classes"),
                 "DISCOVERY_EMPTY hint must lead with 'mapped 0 test classes' — that names the "
@@ -816,7 +802,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_INCOMPLETE, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("failed to parse"),
                 "DISCOVERY_INCOMPLETE hint must name the parse-failure cause so the "
@@ -853,7 +839,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_INCOMPLETE, Action.FULL_SUITE,
                 EscalationReason.RUN_ALL_ON_NON_JAVA_CHANGE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("failed to parse"),
                 "FULL_SUITE hint must still name the parse-failure cause so the operator "
@@ -892,7 +878,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_INCOMPLETE, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("failed to parse"),
                 "SKIPPED hint must still name the parse-failure cause — the opt-in "
@@ -935,16 +921,12 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("outOfScopeTestDirs is configured (1 entry)"),
                 "DISCOVERY_SUCCESS must still surface the OOS-configured-but-nothing-matched "
                         + "misconfig — that's the v2.1 behaviour we are NOT breaking. Got:\n" + trace);
     }
-
-    // ------------------------------------------------------------------
-    // v2.2 — Modules: per-task dispatch preview in --explain
-    // ------------------------------------------------------------------
 
     @Test
     void modulesBlockIsAbsentWhenNoGroupsPassed() {
@@ -962,7 +944,7 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.EMPTY_DIFF, Action.SKIPPED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result, Map.of()));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result, Map.of()));
 
         assertFalse(trace.contains("Modules:"),
                 "Modules block must be suppressed on empty map — SELECTED is the only "
@@ -996,7 +978,7 @@ class AffectedTestTaskExplainFormatTest {
         groups.put(":application:test", List.of("com.example.FooTest", "com.example.BarTest"));
         groups.put(":api:test", List.of("com.example.BazTest"));
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result, groups));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result, groups));
 
         assertTrue(trace.contains("Modules:         2 modules, 3 test classes to dispatch"),
                 "Modules summary must count modules and classes so the operator can eyeball "
@@ -1023,10 +1005,10 @@ class AffectedTestTaskExplainFormatTest {
         // ("" → ":test") directly on the helper — the explain-side
         // rendering just iterates this helper's output, so a
         // per-renderer test would duplicate coverage.
-        assertTrue(":test".equals(AffectedTestTask.testTaskPath("")),
+        assertTrue(":test".equals(ExplainRenderer.testTaskPath("")),
                 "Empty project path (root project) must render as ':test' with a leading "
                         + "colon so explain and dispatch name the task identically");
-        assertTrue(":api:test".equals(AffectedTestTask.testTaskPath(":api")),
+        assertTrue(":api:test".equals(ExplainRenderer.testTaskPath(":api")),
                 "Non-root project path must suffix ':test' — regression on this shape "
                         + "would make every non-root dispatch target the wrong task name");
     }
@@ -1050,8 +1032,8 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result,
-                Map.of(AffectedTestTask.testTaskPath(""),
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result,
+                Map.of(ExplainRenderer.testTaskPath(""),
                         List.of("com.example.FooTest"))));
 
         assertTrue(trace.contains(":test (1 test class)"),
@@ -1087,12 +1069,12 @@ class AffectedTestTaskExplainFormatTest {
         // Both keys must originate from testTaskPath so the
         // renderer's leading-colon assertion stays satisfied.
         Map<String, List<String>> moduleGroups = new java.util.LinkedHashMap<>();
-        moduleGroups.put(AffectedTestTask.testTaskPath(":app", "test"),
+        moduleGroups.put(ExplainRenderer.testTaskPath(":app", "test"),
                 List.of("com.example.FooTest"));
-        moduleGroups.put(AffectedTestTask.testTaskPath(":app", "integrationTest"),
+        moduleGroups.put(ExplainRenderer.testTaskPath(":app", "integrationTest"),
                 List.of("com.example.FooIT"));
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result, moduleGroups));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result, moduleGroups));
 
         assertTrue(trace.contains(":app:test (1 test class)"),
                 "Same-module 'test' row must render alongside its integrationTest sibling. "
@@ -1149,7 +1131,7 @@ class AffectedTestTaskExplainFormatTest {
         Map<String, List<String>> bad = Map.of("api:test",
                 List.of("com.example.FooTest"));
         try {
-            AffectedTestTask.renderExplainTrace(config, result, bad);
+            ExplainRenderer.renderExplainTrace(config, result, bad);
             throw new IllegalStateException("appendModulesBlock must reject keys missing "
                     + "the leading colon so a future caller that forgets testTaskPath() "
                     + "fails loudly instead of silently emitting split traces");
@@ -1171,7 +1153,7 @@ class AffectedTestTaskExplainFormatTest {
         // load to map one to the other.
         AffectedTestsConfig config = AffectedTestsConfig.builder().build();
         List<String> fqns = new java.util.ArrayList<>();
-        for (int i = 0; i < AffectedTestTask.LIFECYCLE_FQN_PREVIEW_LIMIT + 3; i++) {
+        for (int i = 0; i < ExplainRenderer.LIFECYCLE_FQN_PREVIEW_LIMIT + 3; i++) {
             fqns.add("com.example.Test" + i);
         }
         AffectedTestsResult result = new AffectedTestsResult(
@@ -1186,169 +1168,13 @@ class AffectedTestTaskExplainFormatTest {
                 Situation.DISCOVERY_SUCCESS, Action.SELECTED,
                 EscalationReason.NONE);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result,
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result,
                 Map.of(":application:test", fqns)));
 
         assertTrue(trace.contains("… and 3 more (use --info for full list)"),
                 "Trailer must name the remainder count and point at --info for the full set "
                         + "— any other phrasing drifts from the dispatch-path preview and trains "
                         + "operators to mistrust the trace. Got:\n" + trace);
-    }
-
-    // ------------------------------------------------------------------
-    // v2.2 — Risk C: LOCAL + DISCOVERY_INCOMPLETE + SELECTED WARN gate
-    //
-    // The instance method that actually emits the WARN is one-liner
-    // plumbing over the Gradle logger; all decision logic lives in
-    // shouldWarnLocalDiscoveryIncomplete (pure) and the message in
-    // formatLocalDiscoveryIncompleteWarning (pure). The tests exercise
-    // each guard on the pure gate so a regression on any of the four
-    // conditions (mode, situation, action, skipped/empty) surfaces in
-    // ms — without requiring a log-capture fixture — and mirrors what
-    // the Javadoc already promised.
-    // ------------------------------------------------------------------
-    private static AffectedTestsConfig configWithMode(Mode mode) {
-        return AffectedTestsConfig.builder().mode(mode).build();
-    }
-
-    private static AffectedTestsResult makeResult(Situation situation,
-                                                  Action action,
-                                                  boolean skipped,
-                                                  int fqnCount) {
-        Set<String> fqns = new java.util.LinkedHashSet<>();
-        for (int i = 0; i < fqnCount; i++) {
-            fqns.add("com.example.Test" + i);
-        }
-        return new AffectedTestsResult(
-                fqns, Map.of(),
-                Set.of("src/main/java/com/example/Foo.java"),
-                Set.of("com.example.Foo"), Set.copyOf(fqns),
-                new Buckets(Set.of(), Set.of(),
-                        Set.of("src/main/java/com/example/Foo.java"),
-                        Set.of(), Set.of()),
-                false, skipped,
-                situation, action,
-                EscalationReason.NONE);
-    }
-
-    @Test
-    void riskCWarnFiresOnLocalDiscoveryIncompleteSelectedWithFqns() {
-        // The one combination the v2.2 fix was added for: LOCAL keeps
-        // `onDiscoveryIncomplete = SELECTED` by design, so the engine
-        // hands back a non-empty partial selection and the task must
-        // surface that silently-partial result to the operator.
-        AffectedTestsConfig config = configWithMode(Mode.LOCAL);
-        AffectedTestsResult result = makeResult(
-                Situation.DISCOVERY_INCOMPLETE, Action.SELECTED, false, 3);
-
-        assertTrue(AffectedTestTask.shouldWarnLocalDiscoveryIncomplete(config, result),
-                "LOCAL + DISCOVERY_INCOMPLETE + SELECTED + non-empty FQNs is the exact "
-                        + "v2.2 Risk C scenario — dropping the WARN here re-opens the silent "
-                        + "partial-selection hole that CAR-5190 surfaced");
-    }
-
-    @Test
-    void riskCWarnSuppressedInCiModeOnIdenticalResult() {
-        // CI (and STRICT) default onDiscoveryIncomplete to FULL_SUITE
-        // so the engine never hands them a "SELECTED on incomplete
-        // discovery" result through the mode default. But a CI
-        // operator who explicitly overrode that to SELECTED should
-        // still NOT see a LOCAL-branded WARN — it would name the
-        // wrong mode and mis-guide the operator. Pin the gate on
-        // effectiveMode, not on the situation alone.
-        AffectedTestsConfig config = configWithMode(Mode.CI);
-        AffectedTestsResult result = makeResult(
-                Situation.DISCOVERY_INCOMPLETE, Action.SELECTED, false, 3);
-
-        assertFalse(AffectedTestTask.shouldWarnLocalDiscoveryIncomplete(config, result),
-                "CI must never emit the LOCAL-specific WARN — wording names LOCAL's "
-                        + "onDiscoveryIncomplete default and would be factually wrong in CI");
-    }
-
-    @Test
-    void riskCWarnSuppressedOnDiscoverySuccess() {
-        // DISCOVERY_SUCCESS with no parse failures is the happy path.
-        // The WARN is for parse-failure-induced partial selections
-        // specifically — any other situation triggering it would train
-        // operators that the signal means nothing.
-        AffectedTestsConfig config = configWithMode(Mode.LOCAL);
-        AffectedTestsResult result = makeResult(
-                Situation.DISCOVERY_SUCCESS, Action.SELECTED, false, 3);
-
-        assertFalse(AffectedTestTask.shouldWarnLocalDiscoveryIncomplete(config, result),
-                "DISCOVERY_SUCCESS must never emit the WARN — there is no incomplete "
-                        + "discovery to warn about");
-    }
-
-    @Test
-    void riskCWarnSuppressedOnFullSuiteEscalation() {
-        // An operator running LOCAL mode with an explicit
-        // `onDiscoveryIncomplete='full_suite'` override gets
-        // DISCOVERY_INCOMPLETE + FULL_SUITE. No silent partial
-        // selection exists (the full suite will run), so the WARN
-        // would contradict the explicit operator choice.
-        AffectedTestsConfig config = configWithMode(Mode.LOCAL);
-        AffectedTestsResult result = makeResult(
-                Situation.DISCOVERY_INCOMPLETE, Action.FULL_SUITE, false, 0);
-
-        assertFalse(AffectedTestTask.shouldWarnLocalDiscoveryIncomplete(config, result),
-                "FULL_SUITE escalation removes the under-testing risk — the WARN must "
-                        + "NOT fire or it would contradict the operator's explicit choice to "
-                        + "escalate");
-    }
-
-    @Test
-    void riskCWarnSuppressedWhenEngineRewritesToSkipped() {
-        // The engine treats SELECTED with nothing to dispatch as
-        // skipped=true (`action == SELECTED && situation != DISCOVERY_SUCCESS`
-        // → skipped). Without this guard the WARN would fire
-        // "(0 test classes)" and then the task would bail before
-        // running anything — two contradictory log lines from the
-        // same code path.
-        AffectedTestsConfig config = configWithMode(Mode.LOCAL);
-        AffectedTestsResult result = makeResult(
-                Situation.DISCOVERY_INCOMPLETE, Action.SELECTED, true, 0);
-
-        assertFalse(AffectedTestTask.shouldWarnLocalDiscoveryIncomplete(config, result),
-                "skipped=true means the engine already routed this run to nothing-to-dispatch "
-                        + "— firing the WARN would claim a partial selection was accepted when "
-                        + "nothing was actually dispatched");
-    }
-
-    @Test
-    void riskCWarnSuppressedWhenFqnListIsEmptyWithoutSkipped() {
-        // Defensive: should-never-happen but if a future code path
-        // lands SELECTED + empty FQNs without the skipped flag, the
-        // WARN must still suppress so an operator is never told a
-        // zero-count selection was "accepted".
-        AffectedTestsConfig config = configWithMode(Mode.LOCAL);
-        AffectedTestsResult result = makeResult(
-                Situation.DISCOVERY_INCOMPLETE, Action.SELECTED, false, 0);
-
-        assertFalse(AffectedTestTask.shouldWarnLocalDiscoveryIncomplete(config, result),
-                "Empty FQN list means no partial selection was actually honoured — the "
-                        + "WARN must suppress even if the engine forgot to mark the result skipped");
-    }
-
-    @Test
-    void riskCWarnMessageNamesMarkerAndEscalationKnob() {
-        // The marker substring doubles as a grep target for CI
-        // alerting (see LOCAL_DISCOVERY_INCOMPLETE_WARNING_MARKER
-        // javadoc) and the message must name the exact knob an
-        // operator can flip — anything vaguer sends the operator
-        // grepping through the CHANGELOG.
-        String message = AffectedTestTask.formatLocalDiscoveryIncompleteWarning(3);
-
-        assertTrue(message.contains(AffectedTestTask.LOCAL_DISCOVERY_INCOMPLETE_WARNING_MARKER),
-                "Message must contain the stable marker substring so grep-based alerting "
-                        + "keeps working across wording refreshes");
-        assertTrue(message.contains("3 test classes"),
-                "Plural form must render the count — ambiguity on "
-                        + "'how much did we actually accept' defeats the WARN's purpose. Got: "
-                        + message);
-        assertTrue(message.contains("onDiscoveryIncomplete = 'full_suite'"),
-                "Message must name the exact knob so the fix is mechanical, not a "
-                        + "CHANGELOG-grep exercise. Got: " + message);
     }
 
     @Test
@@ -1373,7 +1199,7 @@ class AffectedTestTaskExplainFormatTest {
                 EscalationReason.NONE,
                 Map.of("a.b.Foo", Set.of("e.f.FooTest")));
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("naming strategy selected 1 test"),
                 "Hint must headline with the count so operators "
@@ -1409,7 +1235,7 @@ class AffectedTestTaskExplainFormatTest {
                 EscalationReason.NONE,
                 Map.of());
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("naming strategy selected"),
                 "Healthy run with no cross-package matches must not "
@@ -1444,7 +1270,7 @@ class AffectedTestTaskExplainFormatTest {
                 EscalationReason.NONE,
                 matches);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("naming strategy selected 12 tests"),
                 "Header must report the total count, not just the "
@@ -1460,25 +1286,6 @@ class AffectedTestTaskExplainFormatTest {
                 "Truncation must surface the remainder count so the "
                         + "operator knows to opt into --info. Got:\n" + trace);
     }
-
-    @Test
-    void riskCWarnMessageUsesSingularForExactlyOneFqn() {
-        // Plurality drift between "1 test class" and "1 test classes"
-        // is the sort of micro-bug that makes the message read like
-        // it was written by someone who doesn't use English, and
-        // operators lose trust fast. Pin it.
-        String message = AffectedTestTask.formatLocalDiscoveryIncompleteWarning(1);
-
-        assertTrue(message.contains("1 test class "),
-                "Singular 1 must render as '1 test class' (no trailing s) — got: " + message);
-        assertFalse(message.contains("1 test classes"),
-                "Plural fallthrough on count=1 would look like a generated-from-template "
-                        + "bug and cost the signal its credibility. Got: " + message);
-    }
-
-    // ─────────────────────────────────────────────────────────────────
-    // Issue #42: Discovery profile rendering
-    // ─────────────────────────────────────────────────────────────────
 
     @Test
     void discoveryBlockSurfacesParallelMetadataAndPerStrategyTimings() {
@@ -1509,7 +1316,7 @@ class AffectedTestTaskExplainFormatTest {
                 Map.of(),
                 profile);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Discovery:       parallel (4 threads, 13ms total)"),
                 "Discovery header must report parallel + thread count + total wall "
@@ -1550,7 +1357,7 @@ class AffectedTestTaskExplainFormatTest {
                 Map.of(),
                 profile);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Discovery:       serial (20ms total)"),
                 "Serial mode must be visibly different from parallel — adopters who "
@@ -1575,7 +1382,7 @@ class AffectedTestTaskExplainFormatTest {
                 Map.of(),
                 io.affectedtests.core.discovery.DiscoveryProfile.empty());
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertFalse(trace.contains("Discovery:"),
                 "Empty profile (test-only fast path / EMPTY_DIFF) must NOT render "
@@ -1608,7 +1415,7 @@ class AffectedTestTaskExplainFormatTest {
                 Map.of(),
                 profile);
 
-        String trace = joined(AffectedTestTask.renderExplainTrace(config, result));
+        String trace = joined(ExplainRenderer.renderExplainTrace(config, result));
 
         assertTrue(trace.contains("Discovery:       serial (5ms total)"),
                 "Single-strategy serial run must still show the discovery block. "
