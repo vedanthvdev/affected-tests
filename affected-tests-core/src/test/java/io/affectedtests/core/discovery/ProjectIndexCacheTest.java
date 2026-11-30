@@ -4,12 +4,16 @@ import io.affectedtests.core.config.AffectedTestsConfig;
 import io.affectedtests.core.config.Mode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -666,6 +670,91 @@ class ProjectIndexCacheTest {
                 System.setProperty("affected-tests.indexCache.enabled", prevValue);
             }
         }
+    }
+
+    private static AffectedTestsConfig.Builder ciBuilder() {
+        return AffectedTestsConfig.builder().mode(Mode.CI);
+    }
+
+    static Stream<Arguments> discoveryKnobVariants() {
+        return Stream.of(
+                Arguments.of("strategies", ciBuilder().strategies(Set.of("naming")).build()),
+                Arguments.of("testSuffixes", ciBuilder().testSuffixes(List.of("Test", "Spec")).build()),
+                Arguments.of("transitiveDepth", ciBuilder().transitiveDepth(2).build()),
+                Arguments.of("includeImplementationTests", ciBuilder().includeImplementationTests(false).build()),
+                Arguments.of("implementationNaming", ciBuilder().implementationNaming(List.of("Impl")).build()),
+                Arguments.of("ignorePaths", ciBuilder().ignorePaths(List.of("docs/**")).build()));
+    }
+
+    @ParameterizedTest(name = "{0} contributes to configHash")
+    @MethodSource("discoveryKnobVariants")
+    void discoveryKnobContributesToConfigHash(String knob, AffectedTestsConfig variant) {
+        assertNotEquals(
+                ProjectIndexCache.configHash(ciBuilder().build()),
+                ProjectIndexCache.configHash(variant),
+                knob + " changes discovery output, so it must change configHash");
+    }
+
+    @ParameterizedTest(name = "{0} flip invalidates the warm cache")
+    @MethodSource("discoveryKnobVariants")
+    void discoveryKnobFlipInvalidatesWarmCache(String knob, AffectedTestsConfig variant) throws Exception {
+        Path foo = projectDir.resolve("src/main/java/com/example/Foo.java");
+        writeJava(foo, "package com.example; public class Foo {}");
+        AffectedTestsConfig baseline = ciBuilder().build();
+
+        ProjectIndex cold = ProjectIndex.build(projectDir, baseline);
+        assertNotNull(cold.fileMetadata(foo));
+        ProjectIndexCache.persist(projectDir, baseline, cold);
+
+        ProjectIndex control = ProjectIndex.build(projectDir, baseline);
+        assertEquals(1, control.fileMetadataCacheSize(),
+                "control: an unchanged config must reuse the warm cache");
+
+        ProjectIndexCache.persist(projectDir, baseline, control);
+        ProjectIndex flipped = ProjectIndex.build(projectDir, variant);
+        assertEquals(0, flipped.fileMetadataCacheSize(),
+                knob + " flip must force a cold rebuild instead of seeding from the stale snapshot");
+    }
+
+    @Test
+    void listOrderDoesNotChangeConfigHash() {
+        assertEquals(
+                ProjectIndexCache.configHash(ciBuilder()
+                        .testSuffixes(List.of("Test", "Spec"))
+                        .implementationNaming(List.of("Impl", "Default"))
+                        .ignorePaths(List.of("a/**", "b/**")).build()),
+                ProjectIndexCache.configHash(ciBuilder()
+                        .testSuffixes(List.of("Spec", "Test"))
+                        .implementationNaming(List.of("Default", "Impl"))
+                        .ignorePaths(List.of("b/**", "a/**")).build()),
+                "a benign DSL reorder must not force a cache miss");
+    }
+
+    private static final Set<String> EXCLUDED_FROM_CONFIG_HASH = Set.of(
+            "baseRef", "includeUncommitted", "includeStaged", "testTaskNames",
+            "gradlewTimeoutSeconds", "mode", "effectiveMode", "situationActions",
+            "situationActionSources", "parallelDiscovery");
+
+    private static final Set<String> IN_CONFIG_HASH = Set.of(
+            "sourceDirs", "testDirs", "outOfScopeSourceDirs", "outOfScopeTestDirs",
+            "kotlinEnabled", "headerEdgesEnabled", "headerEdgesDepth",
+            "headerEdgesMaxSiblings", "headerEdgesExclude", "headerEdgesIgnore",
+            "strategies", "testSuffixes", "transitiveDepth", "includeImplementationTests",
+            "implementationNaming", "ignorePaths");
+
+    @Test
+    void everyConfigFieldIsClassifiedForTheConfigHash() {
+        Set<String> declared = new java.util.TreeSet<>();
+        for (java.lang.reflect.Field field : AffectedTestsConfig.class.getDeclaredFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(field.getModifiers()) && !field.isSynthetic()) {
+                declared.add(field.getName());
+            }
+        }
+        Set<String> classified = new java.util.TreeSet<>(IN_CONFIG_HASH);
+        classified.addAll(EXCLUDED_FROM_CONFIG_HASH);
+        assertEquals(classified, declared,
+                "every AffectedTestsConfig field must be consciously classified as hashed or "
+                        + "excluded so a new DSL knob cannot silently skip cache invalidation");
     }
 
     private static void writeJava(Path target, String body) throws Exception {
