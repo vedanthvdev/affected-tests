@@ -38,8 +38,9 @@ Toolchain expectations:
 
 - **Java 21** for compilation (`sourceCompatibility = 21`, set in
   the root `build.gradle`).
-- **Gradle 8+** at the consumer site, but the wrapper in this repo
-  pins to 9.x — use `./gradlew`, not a system Gradle.
+- **Gradle 9.x.** The plugin is built and tested on the wrapper
+  version pinned in this repo; older Gradle versions are not
+  tested. Use `./gradlew`, not a system Gradle.
 - **No external services required.** All tests are hermetic; the
   functional suite shells out to TestKit-managed Gradle daemons
   inside `build/`.

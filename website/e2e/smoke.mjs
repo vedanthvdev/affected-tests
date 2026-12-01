@@ -43,6 +43,19 @@ try {
   await page.waitForSelector('.status.ready', { timeout: 180000 });
   check('engine becomes ready', true);
 
+  const navLinks = await page.locator('.nav .nav-link').evaluateAll((els) => els.map((e) => [e.textContent.trim(), e.getAttribute('href')]));
+  const hrefOf = (label) => navLinks.find(([text]) => text === label)?.[1];
+  check('nav links to the docs', hrefOf('Docs') === './docs/', JSON.stringify(navLinks));
+  check('nav links to the Gradle plugin portal', hrefOf('Gradle Plugin') === 'https://plugins.gradle.org/plugin/io.github.vedanthvdev.affectedtests', JSON.stringify(navLinks));
+  check('nav links to Maven Central', hrefOf('Maven Central') === 'https://central.sonatype.com/artifact/io.github.vedanthvdev/affected-tests-gradle', JSON.stringify(navLinks));
+  const docsPage = await browser.newPage();
+  for (const [path, heading] of [['docs/', 'Affected Tests documentation'], ['docs/spring/', 'Spring and @Bean changes'], ['docs/configuration/', 'Configuration']]) {
+    const response = await docsPage.goto(`http://localhost:${PORT}/${path}`);
+    check(`docs page ${path} loads`, response?.ok() === true && (await docsPage.locator('h1').first().innerText()) === heading, path);
+  }
+  check('docs pages are crawlable', (await docsPage.locator('link[rel=canonical]').getAttribute('href')) === 'https://vedanthvdev.github.io/affected-tests/docs/configuration/');
+  await docsPage.close();
+
   await page.locator('#payload').scrollIntoViewIfNeeded();
   await page.waitForTimeout(900);
   await shot(page, '02-explorer');
@@ -179,6 +192,35 @@ try {
   await page.locator('.preset', { hasText: 'Change the e2e module' }).click();
   const defaults = await runAndRead();
   check('with the plugin defaults an e2e change runs the full suite', /full suite/i.test(defaults.verdictText), defaults.verdictText);
+
+  await page.getByRole('button', { name: /^Clear$/ }).click();
+  await page.locator('.preset', { hasText: 'Change a @Bean method' }).click();
+  await page.waitForTimeout(600);
+  check('bean preset adds one changed file', (await page.locator('.changed-item').count()) === 1);
+  const beanDefault = await runAndRead();
+  check('a @Bean config change runs the full suite by default', /full suite/i.test(beanDefault.verdictText), beanDefault.verdictText);
+  check('only the config class is in the diff', /Changed files:\s+1\b/.test(beanDefault.text), beanDefault.text.slice(0, 200));
+  check('the engine names the Spring trigger', beanDefault.text.includes('SPRING_CONFIG_CHANGED') && beanDefault.text.includes('NotificationsRateLimitConfig'), beanDefault.text.slice(0, 600));
+
+  const setConfigEffect = async (label) => {
+    await page.locator('#parameters').scrollIntoViewIfNeeded();
+    await page.locator('.card', { hasText: 'Core 03' }).click();
+    await page.waitForSelector('.sheet');
+    await page.waitForTimeout(500);
+    await page.locator('.field', { hasText: 'On configuration class changed' }).getByRole('radio', { name: label, exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.waitForTimeout(400);
+  };
+
+  await setConfigEffect('Off');
+  const beanOff = await runAndRead();
+  check('with Spring escalation off nothing names the config class, so nothing runs', /skipped/i.test(beanOff.verdictText) && beanOff.count === 0, beanOff.verdictText);
+  check('the engine reports an empty discovery', beanOff.text.includes('DISCOVERY_EMPTY'), beanOff.text.slice(0, 600));
+
+  await setConfigEffect('Integration tests');
+  const beanIntegration = await runAndRead();
+  check('integration_tests selects the integration tests instead of everything', /integration tests/i.test(beanIntegration.verdictText) && beanIntegration.count > 0 && beanIntegration.count < 120, `${beanIntegration.verdictText} ${beanIntegration.count}`);
 
   check('no uncaught page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

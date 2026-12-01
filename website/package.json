@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "engine": "cd .. && ./gradlew :affected-tests-playground:playgroundBundle",
-    "dev": "npm run engine && vite",
-    "build": "npm run engine && tsc -b && vite build",
+    "docs": "node scripts/docs.mjs",
+    "dev": "npm run engine && npm run docs && vite",
+    "build": "npm run engine && npm run docs && tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "smoke": "node e2e/smoke.mjs"
@@ -25,6 +26,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "marked": "^18.4.0",
     "playwright": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",

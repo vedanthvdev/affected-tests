@@ -5,6 +5,8 @@ import { Arrow } from './Icons';
 
 export const REPO_URL = 'https://github.com/vedanthvdev/affected-tests';
 export const PORTAL_URL = 'https://plugins.gradle.org/plugin/io.github.vedanthvdev.affectedtests';
+export const MAVEN_URL = 'https://central.sonatype.com/artifact/io.github.vedanthvdev/affected-tests-gradle';
+export const DOCS_URL = './docs/';
 
 export function StatusPill({ status }: { status: EngineStatus }) {
   const text = status.phase === 'loading' ? status.label : status.phase === 'ready' ? 'Engine online' : 'Engine offline';
@@ -23,9 +25,11 @@ export function Nav({ status }: { status: EngineStatus }) {
         Affected Tests <span>Playground</span>
       </a>
       <div className="nav-right">
-        <a className="nav-link" href="#payload">Changed files</a>
-        <a className="nav-link" href="#parameters">Settings</a>
+        <a className="nav-link local" href="#payload">Changed files</a>
+        <a className="nav-link local" href="#parameters">Settings</a>
+        <a className="nav-link always" href={DOCS_URL}>Docs</a>
         <a className="nav-link" href={PORTAL_URL} target="_blank" rel="noreferrer">Gradle Plugin</a>
+        <a className="nav-link" href={MAVEN_URL} target="_blank" rel="noreferrer">Maven Central</a>
         <a className="nav-link" href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
         <StatusPill status={status} />
       </div>
@@ -148,6 +152,15 @@ export function Footer() {
         </div>
         <div>
           <span className="label">Links</span>
+          <p>
+            <a href={DOCS_URL}>Documentation</a>
+          </p>
+          <p>
+            <a href={PORTAL_URL} target="_blank" rel="noreferrer">Gradle Plugin Portal</a>
+          </p>
+          <p>
+            <a href={MAVEN_URL} target="_blank" rel="noreferrer">Maven Central</a>
+          </p>
           <p>
             <a href={REPO_URL} target="_blank" rel="noreferrer">Source on GitHub</a>
           </p>

@@ -4,13 +4,58 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Run the real affected-tests plugin engine in your browser against a mission-critical fake project." />
-    <title>Affected Tests · Mission Control</title>
+    <title>Affected Tests: run only the tests your change affects (Gradle plugin)</title>
+    <meta name="description" content="Affected Tests is a Gradle plugin for Java and Spring Boot that runs only the unit and integration tests a git change affects. Try the real engine in your browser, then install it from Maven Central or the Gradle Plugin Portal." />
+    <meta name="keywords" content="affected tests, test selection, test impact analysis, run only changed tests, Gradle plugin, Java, Spring Boot, JUnit 5, CI, monorepo" />
+    <link rel="canonical" href="https://vedanthvdev.github.io/affected-tests/" />
+    <link rel="sitemap" type="application/xml" href="sitemap.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Affected Tests" />
+    <meta property="og:title" content="Affected Tests: run only the tests your change affects" />
+    <meta property="og:description" content="A Gradle plugin that reads your git diff and runs only the Java unit and integration tests it can affect. Try the real engine in your browser." />
+    <meta property="og:url" content="https://vedanthvdev.github.io/affected-tests/" />
+    <meta property="og:image" content="https://vedanthvdev.github.io/affected-tests/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Affected Tests: run only the tests your change affects" />
+    <meta name="twitter:description" content="A Gradle plugin that reads your git diff and runs only the Java unit and integration tests it can affect. Try the real engine in your browser." />
+    <meta name="twitter:image" content="https://vedanthvdev.github.io/affected-tests/og.png" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='black'/%3E%3Cpath d='M6 24 L16 6 L26 24 L16 19 Z' fill='white'/%3E%3C/svg%3E" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Affected Tests",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any (JVM 21+)",
+        "description": "A Gradle plugin that detects the classes changed in a git diff and runs only the unit and integration tests they affect, for Java and Spring Boot projects.",
+        "url": "https://vedanthvdev.github.io/affected-tests/",
+        "downloadUrl": "https://central.sonatype.com/artifact/io.github.vedanthvdev/affected-tests-gradle",
+        "installUrl": "https://plugins.gradle.org/plugin/io.github.vedanthvdev.affectedtests",
+        "codeRepository": "https://github.com/vedanthvdev/affected-tests",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
     <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 720px; margin: 64px auto; padding: 0 24px; font-family: system-ui, sans-serif; line-height: 1.6; color: #fff">
+        <h1>Affected Tests</h1>
+        <p>
+          Affected Tests is a Gradle plugin for Java and Spring Boot projects. It reads your git diff and runs only the unit and
+          integration tests the change can affect, and it runs the full suite when it cannot be sure.
+        </p>
+        <p>This page runs the plugin's real selection engine in your browser, which needs JavaScript.</p>
+        <ul>
+          <li><a href="./docs/" style="color: #8ec5ff">Documentation</a></li>
+          <li><a href="https://plugins.gradle.org/plugin/io.github.vedanthvdev.affectedtests" style="color: #8ec5ff">Gradle Plugin Portal</a></li>
+          <li><a href="https://central.sonatype.com/artifact/io.github.vedanthvdev/affected-tests-gradle" style="color: #8ec5ff">Maven Central</a></li>
+          <li><a href="https://github.com/vedanthvdev/affected-tests" style="color: #8ec5ff">Source on GitHub</a></li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
