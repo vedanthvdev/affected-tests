@@ -1,5 +1,5 @@
 flowchart TD
-    Start(["git diff baseRef..HEAD<br/>+ uncommitted + staged"]):::io --> Changed{Any changed<br/>files?}:::core
+    Start(["git diff baseRef..HEAD<br/>(+ uncommitted / staged when enabled)"]):::io --> Changed{Any changed<br/>files?}:::core
 
     Changed -->|no| SitEmpty[/Situation<br/>EMPTY_DIFF/]:::situation
     Changed -->|yes| Mapper{{PathToClassMapper<br/>buckets each path}}:::core
@@ -19,12 +19,16 @@ flowchart TD
     Classify -->|"all files ignored"| SitAllIgnored[/Situation<br/>ALL_FILES_IGNORED/]:::situation
     Classify -->|"all files out of scope"| SitAllOOS[/Situation<br/>ALL_FILES_OUT_OF_SCOPE/]:::situation
     Classify -->|"unmapped non-empty"| SitUnmapped[/Situation<br/>UNMAPPED_FILE/]:::situation
-    Classify -->|"only in-scope .java"| Engine[[AffectedTestsEngine<br/>4 strategies · merged]]:::core
+    Classify -->|"only in-scope .java"| SpringGate{{"Spring escalation<br/>changed class carries<br/>@Configuration / @SpringBootApplication?"}}:::core
+    SpringGate -->|"effect = full_suite"| SitSpring[/Situation<br/>SPRING_CONFIG_CHANGED/]:::situation
+    SpringGate -->|"off / integration_tests<br/>or no such class"| Engine[[AffectedTestsEngine<br/>5 strategies · merged]]:::core
+    SpringGate -.->|"integration_tests adds<br/>every integration test"| Union
 
-    Engine --> Naming[naming<br/>Foo → FooTest / FooIT]:::strat
-    Engine --> Usage["usage<br/>JavaParser: imports + type refs"]:::strat
-    Engine --> Impl["impl<br/>subtypes of changed interfaces<br/>(Impl / Default prefixes)"]:::strat
-    Engine --> Transitive["transitive<br/>reverse-dep walk · depth 4"]:::strat
+    Engine --> HeaderEdges["headerEdges<br/>extends / implements / annotations<br/>widen the changed-class set first"]:::strat
+    HeaderEdges --> Naming[naming<br/>Foo → FooTest / FooIT]:::strat
+    HeaderEdges --> Usage["usage<br/>JavaParser: imports + type refs"]:::strat
+    HeaderEdges --> Impl["impl<br/>subtypes of changed interfaces<br/>(Impl / Default prefixes)"]:::strat
+    HeaderEdges --> Transitive["transitive<br/>reverse-dep walk · depth 4"]:::strat
 
     Naming --> Union[Union of<br/>affected test FQNs]:::data
     Usage --> Union
@@ -32,7 +36,9 @@ flowchart TD
     Transitive --> Union
     BucketTest --> Union
 
-    Union --> UnionGate{Union empty?}:::core
+    Union --> ParseGate{Any scanned file<br/>failed to parse?}:::core
+    ParseGate -->|yes| SitIncomplete[/Situation<br/>DISCOVERY_INCOMPLETE/]:::situation
+    ParseGate -->|no| UnionGate{Union empty?}:::core
     UnionGate -->|yes| SitDiscoveryEmpty[/Situation<br/>DISCOVERY_EMPTY/]:::situation
     UnionGate -->|no| SitDiscoverySuccess[/Situation<br/>DISCOVERY_SUCCESS/]:::situation
 
@@ -40,6 +46,8 @@ flowchart TD
     SitAllIgnored --> Resolve
     SitAllOOS --> Resolve
     SitUnmapped --> Resolve
+    SitSpring --> Resolve
+    SitIncomplete --> Resolve
     SitDiscoveryEmpty --> Resolve
     SitDiscoverySuccess --> Resolve
 

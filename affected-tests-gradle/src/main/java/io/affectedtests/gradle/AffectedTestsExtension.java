@@ -18,7 +18,7 @@ import org.gradle.api.provider.Property;
  *     // diff while iterating on tests locally.
  *     includeUncommitted = false
  *     includeStaged = false
- *     // v2: per-situation actions. See README.md for the full table.
+ *     // v2: per-situation actions. See https://vedanthvdev.github.io/affected-tests/docs/decision-model/ for the full table.
  *     mode = "ci"
  *     onEmptyDiff          = "full_suite"
  *     onAllFilesOutOfScope = "skipped"
@@ -26,7 +26,7 @@ import org.gradle.api.provider.Property;
  *     onDiscoveryEmpty     = "full_suite"
  *     ignorePaths = ["&#42;&#42;/generated/&#42;&#42;"]
  *     outOfScopeTestDirs = ["api-test/src/test/java"]
- *     strategies = ["naming", "usage", "impl", "transitive"]
+ *     strategies = ["naming", "usage", "impl", "transitive", "headerEdges"]
  *     transitiveDepth = 4
  *     parallelDiscovery = true
  *     testSuffixes = ["Test", "IT", "ITTest", "IntegrationTest"]

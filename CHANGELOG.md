@@ -6,6 +6,33 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation — README slimmed, documentation site added, stale content corrected
+
+The README is now a short landing page with install, quick start, the
+safe defaults and links to the playground, the Gradle Plugin Portal and
+Maven Central. The reference material moved to eight pages under
+`website/content/`, rendered to static HTML at `/docs/` on the playground
+site with a sitemap and search metadata. Corrected while moving: the
+`--explain` JSON sample and schema history (version 4, with the real
+`modules`, `discovery` and `springEscalation` fields), the missing
+`DISCOVERY_INCOMPLETE` and `SPRING_CONFIG_CHANGED` situations, the
+default diff scope (committed changes only), the Gradle requirement
+(9.x, previously stated as both 8+ and 9.3+), the unresolvable base ref
+(the run fails, previously described as a full-suite escalation), the
+five-strategy architecture diagram, the `ignorePaths` replace-not-extend
+semantics, and the Spring statement that said no Boot-specific code
+exists. The versioning table moved to `docs/RELEASING.md`.
+
+### Added — playground example for `@Bean` wiring
+
+The generated project gains `NotificationsRateLimitConfig`, a
+`@Configuration` class whose `@Bean` methods build a `RateLimiter` that
+`EmailSender` receives by constructor injection, with `EmailSenderTest`
+and `EmailSenderIT`. No test or consumer names the config class, so the
+**Change a @Bean method** preset shows the Spring escalation and what
+`off` and `integration_tests` do instead. The site also gains Docs and
+Maven Central links in the navigation.
+
 ### Added — playground website that runs the real engine in the browser (issue #165)
 
 `website/` is a Vite and React site that runs `AffectedTestsEngine` and

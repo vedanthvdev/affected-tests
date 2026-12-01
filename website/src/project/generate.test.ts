@@ -83,6 +83,24 @@ describe('generateProject', () => {
     expect(client.content).toContain('import com.acme.shop.catalog.Product;');
   });
 
+  it('wires a rate limiter through @Bean methods that no test or consumer names', () => {
+    const byName = (name: string) => project.files.find((f) => f.path.endsWith(`/${name}.java`))!;
+    const config = byName('NotificationsRateLimitConfig');
+    expect(config.kind).toBe('config');
+    expect(config.content).toContain('@Configuration\n');
+    expect(config.content).toContain('public RateLimiter emailRateLimiter(RateLimiterFactory factory)');
+    expect(byName('EmailSender').content).toContain('public EmailSender(RateLimiter rateLimiter)');
+    const mentions = project.files.filter((f) => f.content.includes('NotificationsRateLimitConfig')).map((f) => f.path);
+    expect(mentions).toEqual([config.path]);
+    expect(byName('EmailSenderIT').kind).toBe('integration');
+    expect(project.tests.map((t) => t.path)).not.toContain(byName('NotificationsTestApplication').path);
+  });
+
+  it('offers a preset that changes the @Bean config class', () => {
+    const preset = project.presets.find((p) => p.id === 'bean')!;
+    expect(preset.files).toEqual(['notifications/src/main/java/com/acme/shop/notifications/NotificationsRateLimitConfig.java']);
+  });
+
   it('never reuses a simple class name across modules', () => {
     const names = project.files.filter((f) => f.path.endsWith('.java')).map((f) => f.path.slice(f.path.lastIndexOf('/') + 1));
     expect(new Set(names).size).toBe(names.length);

@@ -4,8 +4,23 @@ This doc captures the maintainer-side setup needed for the
 release pipeline (`.github/workflows/release.yml`) to publish
 to both the Gradle Plugin Portal and Maven Central. The
 release flow itself — tag → build → attest → publish — is
-fully automated on both channels; this doc is only about the
-one-time secret and GPG key setup.
+fully automated on both channels. This doc covers how versions
+are chosen, then the one-time secret and GPG key setup.
+
+## Versioning
+
+Versions are managed automatically with [axion-release](https://github.com/allegro/axion-release-plugin). They are derived from git tags and never hardcoded in source. The release workflow (`.github/workflows/release.yml`) runs on every push to `master` and cuts a **patch** release by default. For minor or major bumps, trigger the workflow manually with a `version` input.
+
+| Goal | How |
+|------|-----|
+| Check what version this branch is | `./gradlew currentVersion` |
+| Auto patch release (e.g. `1.9.12` → `1.9.13`) | Merge to `master` — the release workflow does the rest |
+| Force a minor or major release (e.g. `1.9.x` → `1.10.0`) | GitHub → Actions → **Release** → *Run workflow* → fill `version` (e.g. `1.10.0`), or run `gh workflow run release.yml --ref master -f version=1.10.0` |
+| Pin a minor/major on a **merge-to-master** release (no dispatch) | Commit a `.release-version` file at repo root containing the SemVer (e.g. `2.1.0`) in the same PR whose merge should ship that version. The release workflow tags that version, publishes it, then auto-deletes the file in a `[skip ci]` follow-up commit so the next push falls back to auto-patch-increment. |
+| Release-candidate / pre-release | Trigger *Run workflow* with `version: 1.10.0-RC1`, or locally: `./gradlew release -Prelease.versionIncrementer=incrementPrerelease` |
+| Manually re-run a failed publish | Re-trigger the workflow on the already-tagged commit — portal-check + release-check steps are idempotent |
+
+Note: `./gradlew markNextVersion -Prelease.version=X.Y.0` influences only what `currentVersion` reports on that branch. It does **not** change what `./gradlew release` picks, because the release task still follows the default patch incrementer unless `-Prelease.version=X.Y.Z` is passed at release time. Use the workflow dispatch above for minor/major bumps instead.
 
 ## Required GitHub repository secrets
 
