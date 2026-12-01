@@ -92,6 +92,7 @@ describe('build', () => {
     expect(existsSync(join(out, 'docs', 'index.html'))).toBe(true);
     expect(existsSync(join(out, 'docs', 'docs.css'))).toBe(true);
     expect(existsSync(join(out, 'docs', 'architecture.svg'))).toBe(true);
+    expect(existsSync(join(out, 'docs', 'decision-tree.svg'))).toBe(true);
     for (const page of pages.filter((p) => p.slug !== 'index')) {
       const html = readFileSync(join(out, 'docs', page.slug, 'index.html'), 'utf8');
       expect(html).toContain(`<link rel="canonical" href="${SITE_URL}docs/${page.slug}/">`);

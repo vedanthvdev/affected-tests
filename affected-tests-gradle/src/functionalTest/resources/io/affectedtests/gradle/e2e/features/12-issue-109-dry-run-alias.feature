@@ -1,5 +1,5 @@
 Feature: --dry-run is Gradle's built-in flag, not an --explain alias (issue #109)
-  Pre-fix, docs/DESIGN-v2.md documented `--dry-run` as a task-flag
+  Pre-fix, docs/historical/DESIGN-v2.md documented `--dry-run` as a task-flag
   alias for `--explain`, but no such option exists on AffectedTestTask
   and none can: Gradle's CLI parser resolves the build-level `--dry-run`
   before any task option, so `affectedTest --dry-run` shows the

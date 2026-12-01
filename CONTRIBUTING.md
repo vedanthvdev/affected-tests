@@ -15,9 +15,11 @@ contributions help the plugin compound:
 | **Bug fix backed by a failing test** | Low — open a PR. Include the test before the fix in the same diff so the regression is documented. |
 | **New `--explain` field, log line, or hint** | Low — operability is a first-class concern. Anything that helps an adopter answer "why did the plugin do that?" without re-running with `--info` is welcome. |
 | **Performance fix with a measurement** | Low — bring a `time ./gradlew affectedTest --explain` before/after, or a JMH delta if the change is in a hot loop. Numbers carry the change. |
-| **New discovery strategy** | Medium — open an issue first to agree on the situation/action wiring. The four existing strategies (naming, usage, impl, transitive) cover the common cases; a fifth one needs a justification an adopter can map to a real diff. |
+| **New discovery strategy** | Medium — open an issue first to agree on the situation/action wiring. The five existing strategies (naming, usage, impl, transitive, headerEdges) cover the common cases; a sixth one needs a justification an adopter can map to a real diff. |
 | **Mode profile change, default flip** | High — open an issue first. A mode default is a behaviour change for every adopter on `mode = 'auto'`, so the discussion is "what does this break?", not "is this code correct?" |
-| **Kotlin/Groovy/Scala source mapping** | Tracked in #47 — a Phase-1 docs PR is welcome any time; Phase-2 (real mapping support) needs a tech plan. |
+| **Kotlin source mapping** | Shipped. Follow-ups are tracked in #102 (`@file:JvmName`), #103 (sealed classes) and #117 (typealias, multiplatform). Pick any of them. |
+| **Groovy source mapping** | Epic #96 with children #98, #99 and #100, planned in [docs/PHASE-3-GROOVY-AST.md](docs/PHASE-3-GROOVY-AST.md). Open for contributors. |
+| **Scala source mapping** | Placeholder #111, waiting for adopter demand. Comment there with your use case before writing code (#47 is closed). |
 
 Operator-facing guidance belongs in
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). Use it as

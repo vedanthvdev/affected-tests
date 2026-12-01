@@ -6,6 +6,7 @@ on:
     paths:
       - 'website/**'
       - 'docs/architecture.svg'
+      - 'docs/decision-tree.svg'
       - 'affected-tests-core/**'
       - 'affected-tests-playground/**'
       - 'build.gradle'
@@ -16,6 +17,7 @@ on:
     paths:
       - 'website/**'
       - 'docs/architecture.svg'
+      - 'docs/decision-tree.svg'
       - 'affected-tests-core/**'
       - 'affected-tests-playground/**'
       - 'build.gradle'
