@@ -10,6 +10,15 @@ Affected Tests is a Gradle plugin for Java and Spring Boot projects. It reads yo
 
 The quickest way to see what it does is the [playground](../), which runs the real selection engine in your browser on a generated 11-module Spring project.
 
+## The decision in one picture
+
+<figure class="diagram dark">
+<a href="decision-tree.svg"><img src="decision-tree.svg" alt="Decision tree. An empty diff, a docs-only change or a change in out-of-scope modules skips the tests. A file the plugin cannot map to a class, or a changed Spring configuration class, runs the whole suite. Otherwise the plugin finds the tests the change can affect and runs only those. If a file could not be read or no tests were found, local mode runs the tests found or skips, and CI mode runs everything."></a>
+<figcaption>What the plugin does with your change, using the default settings</figcaption>
+</figure>
+
+The [decision model](decision-model.md) page explains each outcome and how to change it.
+
 ## Start here
 
 | Page | What you get |

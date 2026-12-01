@@ -54,6 +54,11 @@ try {
     check(`docs page ${path} loads`, response?.ok() === true && (await docsPage.locator('h1').first().innerText()) === heading, path);
   }
   check('docs pages are crawlable', (await docsPage.locator('link[rel=canonical]').getAttribute('href')) === 'https://vedanthvdev.github.io/affected-tests/docs/configuration/');
+  for (const path of ['docs/', 'docs/decision-model/']) {
+    await docsPage.goto(`http://localhost:${PORT}/${path}`, { waitUntil: 'networkidle' });
+    const tree = await docsPage.locator('img[src$="decision-tree.svg"]').evaluate((img) => img.naturalWidth);
+    check(`docs page ${path} shows the decision tree`, tree > 0, String(tree));
+  }
   await docsPage.close();
 
   await page.locator('#payload').scrollIntoViewIfNeeded();

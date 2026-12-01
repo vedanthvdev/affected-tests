@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1092" width="1000" height="1092" role="img" aria-labelledby="t d">
+<title id="t">What Affected Tests does with a change</title>
+<desc id="d">A top-down decision tree. Empty diff, docs-only changes and out-of-scope changes skip the tests. A file the plugin cannot map, or a changed Spring configuration class, runs the whole suite. Otherwise the plugin finds the affected tests and runs only those; if a file could not be read or no tests were found, local mode runs the tests found or skips, and CI mode runs everything.</desc>
+<rect width="1000" height="1092" rx="16" fill="#05080f"/>
+<rect x="40" y="42" width="480" height="42" rx="21" fill="#0b1220" stroke="#64748b" stroke-width="1.5"/>
+<text x="280" y="68" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#f1f5f9">You change code: git diff against the base branch</text>
+<line x1="280" y1="84" x2="280" y2="90" stroke="#64748b" stroke-width="2"/><path d="M 275 88 L 280 96 L 285 88 Z" fill="#64748b"/>
+<rect x="40" y="96" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="124" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Is the diff empty?</text>
+<text x="280" y="145" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">no changed files</text>
+<line x1="520" y1="128" x2="604" y2="128" stroke="#9ca3af" stroke-width="2"/><path d="M 602 123 L 610 128 L 602 133 Z" fill="#9ca3af"/>
+<text x="528" y="120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#9ca3af">yes</text>
+<rect x="610" y="92" width="350" height="72" rx="36" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+<text x="785" y="117" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#e5e7eb">SKIP</text>
+<text x="785" y="135" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#e5e7eb">nothing to test</text>
+<text x="785" y="151" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#9ca3af">EMPTY_DIFF</text>
+<line x1="280" y1="160" x2="280" y2="192" stroke="#64748b" stroke-width="2"/><path d="M 275 190 L 280 198 L 285 190 Z" fill="#64748b"/>
+<text x="290" y="183" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="198" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="226" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Only docs or ignored files?</text>
+<text x="280" y="247" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">*.md, LICENSE, anything in ignorePaths</text>
+<line x1="520" y1="230" x2="604" y2="230" stroke="#9ca3af" stroke-width="2"/><path d="M 602 225 L 610 230 L 602 235 Z" fill="#9ca3af"/>
+<text x="528" y="222" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#9ca3af">yes</text>
+<rect x="610" y="194" width="350" height="72" rx="36" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+<text x="785" y="219" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#e5e7eb">SKIP</text>
+<text x="785" y="237" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#e5e7eb">no behaviour change</text>
+<text x="785" y="253" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#9ca3af">ALL_FILES_IGNORED</text>
+<line x1="280" y1="262" x2="280" y2="294" stroke="#64748b" stroke-width="2"/><path d="M 275 292 L 280 300 L 285 292 Z" fill="#64748b"/>
+<text x="290" y="285" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="300" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="328" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Only files in out-of-scope modules?</text>
+<text x="280" y="349" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">for example an api-test module</text>
+<line x1="520" y1="332" x2="604" y2="332" stroke="#9ca3af" stroke-width="2"/><path d="M 602 327 L 610 332 L 602 337 Z" fill="#9ca3af"/>
+<text x="528" y="324" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#9ca3af">yes</text>
+<rect x="610" y="296" width="350" height="72" rx="36" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+<text x="785" y="321" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#e5e7eb">SKIP</text>
+<text x="785" y="339" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#e5e7eb">those tests run elsewhere</text>
+<text x="785" y="355" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#9ca3af">ALL_FILES_OUT_OF_SCOPE</text>
+<line x1="280" y1="364" x2="280" y2="396" stroke="#64748b" stroke-width="2"/><path d="M 275 394 L 280 402 L 285 394 Z" fill="#64748b"/>
+<text x="290" y="387" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="402" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="430" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Any file the plugin cannot map to a class?</text>
+<text x="280" y="451" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">application.yml, build.gradle, migrations</text>
+<line x1="520" y1="434" x2="604" y2="434" stroke="#f59e0b" stroke-width="2"/><path d="M 602 429 L 610 434 L 602 439 Z" fill="#f59e0b"/>
+<text x="528" y="426" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#f59e0b">yes</text>
+<rect x="610" y="398" width="350" height="72" rx="36" fill="#3b2a0a" stroke="#f59e0b" stroke-width="2"/>
+<text x="785" y="423" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fde68a">RUN EVERYTHING</text>
+<text x="785" y="441" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#fde68a">the safe default</text>
+<text x="785" y="457" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#f59e0b">UNMAPPED_FILE</text>
+<line x1="280" y1="466" x2="280" y2="498" stroke="#64748b" stroke-width="2"/><path d="M 275 496 L 280 504 L 285 496 Z" fill="#64748b"/>
+<text x="290" y="489" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="504" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="532" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Did a Spring config class change?</text>
+<text x="280" y="553" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">@Configuration, @SpringBootApplication</text>
+<line x1="520" y1="536" x2="604" y2="536" stroke="#f59e0b" stroke-width="2"/><path d="M 602 531 L 610 536 L 602 541 Z" fill="#f59e0b"/>
+<text x="528" y="528" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#f59e0b">yes</text>
+<rect x="610" y="500" width="350" height="72" rx="36" fill="#3b2a0a" stroke="#f59e0b" stroke-width="2"/>
+<text x="785" y="525" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fde68a">RUN EVERYTHING</text>
+<text x="785" y="543" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#fde68a">or only integration tests, if you set it</text>
+<text x="785" y="559" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#f59e0b">SPRING_CONFIG_CHANGED</text>
+<line x1="280" y1="568" x2="280" y2="600" stroke="#64748b" stroke-width="2"/><path d="M 275 598 L 280 606 L 285 598 Z" fill="#64748b"/>
+<text x="290" y="591" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="606" width="480" height="74" rx="12" fill="#082f3a" stroke="#22d3ee" stroke-width="2"/>
+<text x="280" y="636" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#cffafe">Find the tests that exercise the change</text>
+<text x="280" y="658" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#67e8f9">by name, by imports and type use, by implementations, through dependencies</text>
+<line x1="280" y1="680" x2="280" y2="712" stroke="#64748b" stroke-width="2"/><path d="M 275 710 L 280 718 L 285 710 Z" fill="#64748b"/>
+<rect x="40" y="718" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="746" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Could a file not be read?</text>
+<text x="280" y="767" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">malformed source, half-finished refactor</text>
+<line x1="520" y1="750" x2="604" y2="750" stroke="#eab308" stroke-width="2"/><path d="M 602 745 L 610 750 L 602 755 Z" fill="#eab308"/>
+<text x="528" y="742" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#eab308">yes</text>
+<rect x="610" y="714" width="350" height="72" rx="36" fill="#33290a" stroke="#eab308" stroke-width="2"/>
+<text x="785" y="739" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fef08a">Local: run the tests found</text>
+<text x="785" y="757" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#fef08a">CI: RUN EVERYTHING</text>
+<text x="785" y="773" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#eab308">DISCOVERY_INCOMPLETE</text>
+<line x1="280" y1="782" x2="280" y2="814" stroke="#64748b" stroke-width="2"/><path d="M 275 812 L 280 820 L 285 812 Z" fill="#64748b"/>
+<text x="290" y="805" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="820" width="480" height="64" rx="12" fill="#0f1b33" stroke="#3b82f6" stroke-width="2"/>
+<text x="280" y="848" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#dbeafe">Were no tests found?</text>
+<text x="280" y="869" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#93c5fd">mapping worked, nothing matched</text>
+<line x1="520" y1="852" x2="604" y2="852" stroke="#eab308" stroke-width="2"/><path d="M 602 847 L 610 852 L 602 857 Z" fill="#eab308"/>
+<text x="528" y="844" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#eab308">yes</text>
+<rect x="610" y="816" width="350" height="72" rx="36" fill="#33290a" stroke="#eab308" stroke-width="2"/>
+<text x="785" y="841" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="800" fill="#fef08a">Local: SKIP</text>
+<text x="785" y="859" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#fef08a">CI: RUN EVERYTHING</text>
+<text x="785" y="875" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#eab308">DISCOVERY_EMPTY</text>
+<line x1="280" y1="884" x2="280" y2="916" stroke="#64748b" stroke-width="2"/><path d="M 275 914 L 280 922 L 285 914 Z" fill="#64748b"/>
+<text x="290" y="907" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">no</text>
+<rect x="40" y="922" width="480" height="74" rx="37" fill="#052e24" stroke="#34d399" stroke-width="3"/>
+<text x="280" y="953" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="800" fill="#a7f3d0">RUN ONLY THE AFFECTED TESTS</text>
+<text x="280" y="973" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#a7f3d0">grouped by Gradle module</text>
+<text x="280" y="988" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#34d399">DISCOVERY_SUCCESS</text>
+<rect x="40" y="1028" width="16" height="16" rx="4" fill="#052e24" stroke="#34d399" stroke-width="2"/>
+<text x="64" y="1041" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#cbd5e1">Fastest: only affected tests</text>
+<rect x="270" y="1028" width="16" height="16" rx="4" fill="#3b2a0a" stroke="#f59e0b" stroke-width="2"/>
+<text x="294" y="1041" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#cbd5e1">Safe: never guesses</text>
+<rect x="500" y="1028" width="16" height="16" rx="4" fill="#33290a" stroke="#eab308" stroke-width="2"/>
+<text x="524" y="1041" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#cbd5e1">Depends on mode</text>
+<rect x="730" y="1028" width="16" height="16" rx="4" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+<text x="754" y="1041" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#cbd5e1">Nothing to run</text>
+<text x="40" y="1070" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#94a3b8">Defaults shown. Every outcome can be changed with the onXxx settings, and mode (local, ci, strict) changes the last two rows.</text>
+</svg>

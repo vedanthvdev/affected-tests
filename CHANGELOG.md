@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation — decision tree on the docs site, stale design and contributing docs fixed
+
+The documentation index and the decision model page open with a decision
+tree (`docs/decision-tree.svg`) that walks a change from `git diff` to
+skip, run everything or run only the affected tests, with the situation
+name on each outcome. `docs/DESIGN-v2.md` moved to `docs/historical/`
+with a banner, because its defaults and flags had drifted from the code
+(issue #118). `CONTRIBUTING.md` now routes Kotlin, Groovy and Scala work
+to the open issues instead of the closed #47, and counts five discovery
+strategies (issue #122).
+
 ### Documentation — README slimmed, documentation site added, stale content corrected
 
 The README is now a short landing page with install, quick start, the

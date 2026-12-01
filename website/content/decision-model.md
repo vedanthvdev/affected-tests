@@ -8,6 +8,13 @@ order: 4
 
 Every run resolves to exactly one **situation** (what the engine saw) and exactly one **action** (what it will do). Both appear in the summary log line, so you can tell at a glance why the plugin chose what it did.
 
+Read the tree below from the top. The first question that answers yes decides the run. The grey tag on each outcome is the situation name you will see in the log.
+
+<figure class="diagram dark">
+<a href="../decision-tree.svg"><img src="../decision-tree.svg" alt="Decision tree. An empty diff, a docs-only change or a change in out-of-scope modules skips the tests. A file the plugin cannot map to a class, or a changed Spring configuration class, runs the whole suite. Otherwise the plugin finds the tests the change can affect and runs only those. If a file could not be read or no tests were found, local mode runs the tests found or skips, and CI mode runs everything."></a>
+<figcaption>What the plugin does with your change, using the default settings</figcaption>
+</figure>
+
 ## The summary log line
 
 Each `affectedTest` run prints one line in the form `Affected Tests: <OUTCOME> (<SITUATION>) — <details>`:

@@ -334,6 +334,21 @@ blockquote p {
   margin: 0 auto;
 }
 
+.diagram.dark {
+  padding: 0;
+  background: none;
+}
+
+.diagram.dark img {
+  max-width: 880px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.diagram.dark figcaption {
+  color: var(--dim);
+}
+
 .diagram figcaption {
   margin-top: 12px;
   color: #444;

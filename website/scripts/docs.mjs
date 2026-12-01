@@ -13,6 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const CONTENT_DIR = join(here, '..', 'content');
 export const OUT_DIR = join(here, '..', 'public');
 export const DIAGRAM_SVG = join(here, '..', '..', 'docs', 'architecture.svg');
+export const DECISION_TREE_SVG = join(here, '..', '..', 'docs', 'decision-tree.svg');
 
 const escapeHtml = (value) =>
   String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -203,6 +204,7 @@ export function buildDocs({ contentDir = CONTENT_DIR, outDir = OUT_DIR } = {}) {
   }
   writeFileSync(join(docsDir, 'docs.css'), readFileSync(join(contentDir, 'docs.css')));
   copyFileSync(DIAGRAM_SVG, join(docsDir, 'architecture.svg'));
+  copyFileSync(DECISION_TREE_SVG, join(docsDir, 'decision-tree.svg'));
   writeFileSync(join(outDir, 'sitemap.xml'), renderSitemap(pages));
   return pages;
 }

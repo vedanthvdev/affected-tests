@@ -1,3 +1,5 @@
+> **Historical document.** This is the design proposal that led to the v2 situation and action model. It is kept for the reasoning behind that model and is **not** kept in sync with the code. Defaults, flags and output formats described below have since changed, for example `--dry-run` is not a task option and `local` mode does not include uncommitted changes by default. For current behaviour read the [documentation site](https://vedanthvdev.github.io/affected-tests/docs/), starting with the [decision model](https://vedanthvdev.github.io/affected-tests/docs/decision-model/) and [configuration](https://vedanthvdev.github.io/affected-tests/docs/configuration/) pages.
+
 # Affected Tests v2 — Design Phase
 
 > Design document for evolving the `affected-tests` Gradle plugin into a more
