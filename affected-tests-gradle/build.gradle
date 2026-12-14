@@ -261,7 +261,7 @@ dependencies {
     // JGit mirrors the way the core engine tests construct temp repos —
     // reusing the same dependency means the feature-file scenarios build
     // history with the exact semantics the engine will later parse.
-    functionalTestImplementation 'org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r'
+    functionalTestImplementation 'org.eclipse.jgit:org.eclipse.jgit:8.0.0.202612020050-r'
 }
 
 tasks.register('functionalTest', Test) {
