@@ -7,7 +7,7 @@ dependencies {
     // JavaParser types, so these are implementation-only. The plugin module
     // shades them into the published JAR anyway.
     implementation 'org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r'
-    implementation 'com.github.javaparser:javaparser-core:3.28.2'
+    implementation 'com.github.javaparser:javaparser-core:3.29.0'
     implementation 'org.slf4j:slf4j-api:2.0.20'
     testImplementation 'org.slf4j:slf4j-simple:2.0.20'
 
