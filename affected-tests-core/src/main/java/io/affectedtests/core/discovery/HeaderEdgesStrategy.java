@@ -706,8 +706,9 @@ public final class HeaderEdgesStrategy {
          *       acceptable — the impl strategy would already select
          *       the consumer test for the resolved FQN, so
          *       over-selection is bounded by the catalogue itself.</li>
-         *   <li>Global lookup — if the project has a single
-         *       FQN whose simple name matches, that's the answer.
+         *   <li>Global lookup — if no wildcard import introduces
+         *       uncertainty and the project has a single FQN whose
+         *       simple name matches, that's the answer.
          *       Multiple matches return {@code null} so the strategy
          *       under-selects rather than over-selects on a name
          *       collision; adopters who hit this edit their imports
@@ -789,6 +790,13 @@ public final class HeaderEdgesStrategy {
                 if (byFqn.containsKey(candidate)) {
                     return candidate;
                 }
+            }
+
+            // An unmatched wildcard import may supply the name from
+            // outside the project. A unique catalogue entry elsewhere
+            // is not evidence that the source actually refers to it.
+            if (context.imports().stream().anyMatch(FileMetadata.Import::isAsterisk)) {
+                return null;
             }
 
             Set<String> candidates = bySimpleName.get(simpleName);

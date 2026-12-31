@@ -123,6 +123,43 @@ class HeaderEdgesStrategyTest {
     }
 
     @Test
+    void augmentDoesNotGuessGlobalTypeAfterUnresolvedWildcardImport() throws IOException {
+        writeSource("src/main/java/com/example/other/List.java",
+                "package com.example.other; public interface List {}");
+        writeSource("src/main/java/com/example/client/Client.java",
+                "package com.example.client; import java.util.*; "
+                        + "public interface Client extends List<String> {}");
+
+        try (ProjectIndex index = buildIndex(baseBuilder().build())) {
+            HeaderEdgesStrategy strategy = new HeaderEdgesStrategy(baseBuilder().build());
+            HeaderEdgesStrategy.AugmentationResult result =
+                    strategy.augment(Set.of("com.example.client.Client"), index);
+
+            assertFalse(result.augmentedTypes().contains("com.example.other.List"));
+            assertTrue(result.edges().stream().anyMatch(e ->
+                    e.status() == HeaderEdgesStrategy.EdgeStatus.UNRESOLVED
+                            && "List".equals(e.targetName())));
+        }
+    }
+
+    @Test
+    void augmentStillResolvesKnownWildcardImport() throws IOException {
+        writeSource("src/main/java/com/example/api/Port.java",
+                "package com.example.api; public interface Port {}");
+        writeSource("src/main/java/com/example/client/Client.java",
+                "package com.example.client; import java.util.*; import com.example.api.*; "
+                        + "public class Client implements Port {}");
+
+        try (ProjectIndex index = buildIndex(baseBuilder().build())) {
+            HeaderEdgesStrategy strategy = new HeaderEdgesStrategy(baseBuilder().build());
+            HeaderEdgesStrategy.AugmentationResult result =
+                    strategy.augment(Set.of("com.example.client.Client"), index);
+
+            assertTrue(result.augmentedTypes().contains("com.example.api.Port"));
+        }
+    }
+
+    @Test
     void augmentPermitsBringsSealedParentIntoScope() throws IOException {
         // Sealed-permits edge: a change to a permitted subtype must
         // bring the sealed parent into the run so pattern-match

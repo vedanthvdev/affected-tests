@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed — ambiguous header-edge resolution (issue #141)
+
+When an unmatched wildcard import may supply a type from outside the
+project, headerEdges no longer guesses a unique project type with the
+same simple name. Explicit imports, same-package types and matching
+project wildcard imports still resolve normally; ambiguous edges appear
+as unresolved in `--explain`.
+
 ### Documentation — decision tree on the docs site, stale design and contributing docs fixed
 
 The documentation index and the decision model page open with a decision

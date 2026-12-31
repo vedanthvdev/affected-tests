@@ -376,3 +376,33 @@ Feature: Issue #132 — headerEdges discovery strategy
     # The per-edge sample must label the category — pin the
     # "implements" arrow that fired for this scenario.
     And the output contains "[implements]"
+
+  Scenario: H141-1 — an unresolved wildcard does not select an unrelated project type
+    Given a file at "src/main/java/com/example/other/List.java" with content:
+      """
+      package com.example.other;
+      public interface List {}
+      """
+    And a file at "src/main/java/com/example/client/Client.java" with content:
+      """
+      package com.example.client;
+      import java.util.*;
+      public interface Client extends List<String> {}
+      """
+    And a file at "src/test/java/com/example/client/ClientTest.java" with content:
+      """
+      package com.example.client;
+      public class ClientTest {}
+      """
+    And a file at "src/test/java/com/example/other/ListTest.java" with content:
+      """
+      package com.example.other;
+      public class ListTest {}
+      """
+    And the baseline commit is captured
+    And the diff modifies "src/main/java/com/example/client/Client.java"
+    When the affected-tests task runs with "--explain"
+    Then the task succeeds
+    And the action is SELECTED
+    And the selected tests include "com.example.client.ClientTest"
+    And the output does not contain "com.example.other.ListTest"
