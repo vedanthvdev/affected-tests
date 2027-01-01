@@ -462,36 +462,42 @@ public final class HeaderEdgesStrategy {
         FileMetadata.HeaderEdges he = context.decl().headerEdges();
         if (he == null || he.isEmpty()) return;
 
+        CategoryWalkContext walkContext = new CategoryWalkContext(
+                catalogue, excluded, ignoreMatchers, augmented, nextFrontier, edges);
+
         processCategory(sourceFqn, AffectedTestsConfig.HEADER_EDGE_EXTENDS,
-                he.extendsSimpleNames(), context, excluded, ignoreMatchers,
-                catalogue, augmented, nextFrontier, edges);
+                he.extendsSimpleNames(), context, walkContext);
         processCategory(sourceFqn, AffectedTestsConfig.HEADER_EDGE_IMPLEMENTS,
-                he.implementsSimpleNames(), context, excluded, ignoreMatchers,
-                catalogue, augmented, nextFrontier, edges);
+                he.implementsSimpleNames(), context, walkContext);
         processCategory(sourceFqn, AffectedTestsConfig.HEADER_EDGE_PERMITS,
-                he.permittedSimpleNames(), context, excluded, ignoreMatchers,
-                catalogue, augmented, nextFrontier, edges);
+                he.permittedSimpleNames(), context, walkContext);
         processCategory(sourceFqn, AffectedTestsConfig.HEADER_EDGE_TYPE_BOUNDS,
-                he.typeBoundSimpleNames(), context, excluded, ignoreMatchers,
-                catalogue, augmented, nextFrontier, edges);
+                he.typeBoundSimpleNames(), context, walkContext);
         processCategory(sourceFqn, AffectedTestsConfig.HEADER_EDGE_RECORD_COMPONENTS,
-                he.recordComponentSimpleNames(), context, excluded, ignoreMatchers,
-                catalogue, augmented, nextFrontier, edges);
+                he.recordComponentSimpleNames(), context, walkContext);
         processCategory(sourceFqn, AffectedTestsConfig.HEADER_EDGE_ANNOTATIONS,
-                he.annotationSimpleNames(), context, excluded, ignoreMatchers,
-                catalogue, augmented, nextFrontier, edges);
+                he.annotationSimpleNames(), context, walkContext);
     }
+
+    private record CategoryWalkContext(
+            ProjectFqnCatalogue catalogue,
+            Set<String> excluded,
+            List<PathMatcher> ignoreMatchers,
+            Set<String> augmented,
+            Set<String> nextFrontier,
+            List<HeaderEdge> edges) {}
 
     private void processCategory(String sourceFqn,
                                  String category,
                                  List<String> simpleNames,
                                  ProjectFqnCatalogue.DeclContext context,
-                                 Set<String> excluded,
-                                 List<PathMatcher> ignoreMatchers,
-                                 ProjectFqnCatalogue catalogue,
-                                 Set<String> augmented,
-                                 Set<String> nextFrontier,
-                                 List<HeaderEdge> edges) {
+                                 CategoryWalkContext walkContext) {
+        Set<String> excluded = walkContext.excluded();
+        List<PathMatcher> ignoreMatchers = walkContext.ignoreMatchers();
+        ProjectFqnCatalogue catalogue = walkContext.catalogue();
+        Set<String> augmented = walkContext.augmented();
+        Set<String> nextFrontier = walkContext.nextFrontier();
+        List<HeaderEdge> edges = walkContext.edges();
         if (simpleNames.isEmpty()) return;
         if (excluded.contains(category)) {
             // Surface the opt-out in --explain so adopters can see

@@ -259,12 +259,14 @@ class HeaderEdgesStrategyTest {
         // losing the rest.
         writeSource("src/main/java/com/example/Annot.java",
                 "package com.example;\npublic @interface Annot {}");
+        writeSource("src/main/java/com/example/Base.java",
+                "package com.example;\npublic class Base {}");
         writeSource("src/main/java/com/example/Iface.java",
                 "package com.example;\npublic interface Iface {}");
         writeSource("src/main/java/com/example/Svc.java",
                 "package com.example;\n"
                         + "@Annot\n"
-                        + "public class Svc implements Iface {}");
+                        + "public class Svc extends Base implements Iface {}");
 
         AffectedTestsConfig config = baseBuilder()
                 .headerEdgesExclude(Set.of(AffectedTestsConfig.HEADER_EDGE_ANNOTATIONS))
@@ -274,10 +276,23 @@ class HeaderEdgesStrategyTest {
             HeaderEdgesStrategy.AugmentationResult result =
                     strategy.augment(Set.of("com.example.Svc"), index);
 
+            assertTrue(result.augmentedTypes().contains("com.example.Base"),
+                    "the non-excluded extends category must keep firing");
             assertTrue(result.augmentedTypes().contains("com.example.Iface"),
                     "the non-excluded implements category must keep firing");
             assertFalse(result.augmentedTypes().contains("com.example.Annot"),
                     "the excluded annotations category must NOT contribute");
+            assertEquals(List.of(
+                    new HeaderEdgesStrategy.HeaderEdge("com.example.Svc", "Base",
+                            "com.example.Base", AffectedTestsConfig.HEADER_EDGE_EXTENDS,
+                            HeaderEdgesStrategy.EdgeStatus.ADDED, null),
+                    new HeaderEdgesStrategy.HeaderEdge("com.example.Svc", "Iface",
+                            "com.example.Iface", AffectedTestsConfig.HEADER_EDGE_IMPLEMENTS,
+                            HeaderEdgesStrategy.EdgeStatus.ADDED, null),
+                    new HeaderEdgesStrategy.HeaderEdge("com.example.Svc", "Annot",
+                            null, AffectedTestsConfig.HEADER_EDGE_ANNOTATIONS,
+                            HeaderEdgesStrategy.EdgeStatus.IGNORED_BY_CATEGORY, null)),
+                    result.edges(), "all categories must retain their diagnostic edges in traversal order");
         }
     }
 
